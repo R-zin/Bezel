@@ -99,9 +99,10 @@ private struct IslandContent: View {
                     viewModel: viewModel,
                     media: viewModel.media,
                     battery: viewModel.battery,
-                    timer: viewModel.timer
+                    focus: viewModel.focus,
+                    privacy: viewModel.privacy,
+                    calendar: viewModel.calendar
                 )
-                .allowsHitTesting(false)
                 .transition(.opacity.combined(with: .scale(scale: 0.85)))
             case .expanded:
                 ExpandedView(viewModel: viewModel)
@@ -113,23 +114,37 @@ private struct IslandContent: View {
 
 // MARK: - Peek (compact live activity)
 
+/// Wings beside the hardware notch. Priority, highest first: scroll level HUD, pill
+/// notification, imminent meeting, music, focus timer, mic/camera activity, battery.
+/// Everything ignores clicks (so a click expands the island) except the privacy indicator,
+/// which toggles the microphone mute.
 private struct PeekView: View {
     @ObservedObject var viewModel: NotchViewModel
     @ObservedObject var media: MediaController
     @ObservedObject var battery: BatteryMonitor
-    @ObservedObject var timer: CountdownTimer
+    @ObservedObject var focus: FocusTimer
+    @ObservedObject var privacy: PrivacyMonitor
+    @ObservedObject var calendar: CalendarMonitor
 
     var body: some View {
         let geometry = viewModel.geometry
         HStack(spacing: 0) {
             leading
                 .frame(width: NotchGeometry.peekWingWidth)
+                .allowsHitTesting(false)
             Color.clear
                 .frame(width: geometry.notchSize.width)
-            trailing
-                .frame(width: NotchGeometry.peekWingWidth)
+            HStack(spacing: 4) {
+                if viewModel.levelHUD == nil {
+                    PrivacyIndicator(privacy: privacy)
+                }
+                trailing
+                    .allowsHitTesting(false)
+            }
+            .frame(width: NotchGeometry.peekWingWidth)
         }
         .frame(height: geometry.notchSize.height)
+        .animation(NotchViewModel.spring, value: privacy.isActive)
     }
 
     private var artSize: CGFloat {
@@ -138,23 +153,36 @@ private struct PeekView: View {
 
     @ViewBuilder
     private var leading: some View {
-        if let pill = viewModel.pill {
+        if let hud = viewModel.levelHUD {
+            Image(systemName: hud.symbol)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.white)
+                .contentTransition(.symbolEffect(.replace))
+        } else if let pill = viewModel.pill {
             switch pill {
             case .charging:
                 Image(systemName: "bolt.fill")
                     .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(.green)
-            case .timerDone:
-                Image(systemName: "timer")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(.orange)
+            case .phaseComplete(let finished):
+                Image(systemName: finished.next.symbol)
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(finished.next.tint)
             }
+        } else if let meeting = calendar.imminentMeeting {
+            Image(systemName: meeting.joinURL != nil ? "video.fill" : "calendar")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.white)
         } else if let track = media.track {
             ArtworkView(image: media.artwork, size: artSize, cornerRadius: 5, accent: track.source.accent)
-        } else if timer.isRunning {
-            Image(systemName: "timer")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.orange)
+        } else if focus.isActive {
+            Image(systemName: focus.phase.symbol)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(focus.phase.tint)
+        } else if privacy.isActive {
+            Image(systemName: privacy.isCameraInUse ? "video.fill" : (privacy.isMicMuted ? "mic.slash.fill" : "mic.fill"))
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(privacy.isCameraInUse ? Color.green : Color.orange)
         } else {
             BatterySymbol(status: battery.status)
         }
@@ -162,23 +190,38 @@ private struct PeekView: View {
 
     @ViewBuilder
     private var trailing: some View {
-        if let pill = viewModel.pill {
+        if let hud = viewModel.levelHUD {
+            LevelBar(value: hud.value)
+                .frame(width: 46)
+        } else if let pill = viewModel.pill {
             switch pill {
             case .charging(let percentage):
                 Text("\(percentage)%")
                     .font(.system(size: 12, weight: .semibold).monospacedDigit())
                     .foregroundStyle(.green)
-            case .timerDone:
-                Text("Done")
+            case .phaseComplete(let finished):
+                Text(finished.next.title)
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(finished.next.tint)
+            }
+        } else if let meeting = calendar.imminentMeeting {
+            TimelineView(.periodic(from: .now, by: 15)) { context in
+                Text(meeting.shortCountdown(at: context.date))
+                    .font(.system(size: 12, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(meeting.isOngoing(at: context.date) ? Color.red : Color.white)
+            }
+        } else if focus.isActive {
+            HStack(spacing: 4) {
+                FocusRing(progress: focus.progress, tint: focus.phase.tint, lineWidth: 2.5)
+                    .frame(width: 13, height: 13)
+                Text(FocusTimer.format(focus.remaining))
+                    .font(.system(size: 11, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(focus.phase.tint)
             }
         } else if let track = media.track {
             EqualizerBars(isPlaying: track.isPlaying, color: track.source.accent, maxHeight: 14)
-        } else if timer.isRunning {
-            Text(CountdownTimer.format(timer.remaining))
-                .font(.system(size: 12, weight: .semibold).monospacedDigit())
-                .foregroundStyle(.orange)
+        } else if privacy.isActive {
+            EmptyView()
         } else if battery.status.hasBattery {
             Text("\(battery.status.percentage)%")
                 .font(.system(size: 12, weight: .semibold).monospacedDigit())
@@ -200,14 +243,14 @@ private struct ExpandedView: View {
         let geometry = viewModel.geometry
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-                TabSwitcher(selection: $viewModel.selectedTab)
+                TabSwitcher(tabs: NotchTab.leadingTabs, selection: $viewModel.selectedTab)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.leading, 10)
                 Color.clear
                     .frame(width: geometry.notchSize.width)
-                HeaderStatus(battery: viewModel.battery, selectedTab: viewModel.selectedTab)
+                TabSwitcher(tabs: NotchTab.trailingTabs, selection: $viewModel.selectedTab)
                     .frame(maxWidth: .infinity, alignment: .trailing)
-                    .padding(.trailing, 12)
+                    .padding(.trailing, 10)
             }
             .frame(height: geometry.notchSize.height)
 
@@ -219,8 +262,19 @@ private struct ExpandedView: View {
                 case .shelf:
                     FileShelfView(shelf: viewModel.shelf, viewModel: viewModel)
                         .transition(.opacity)
-                case .hud:
-                    SystemHUDView(battery: viewModel.battery, timer: viewModel.timer)
+                case .clipboard:
+                    ClipboardView(clipboard: viewModel.clipboard) { message in
+                        viewModel.showToast(message)
+                    }
+                    .transition(.opacity)
+                case .calendar:
+                    CalendarView(calendar: viewModel.calendar)
+                        .transition(.opacity)
+                case .system:
+                    SystemControlView(system: viewModel.system, privacy: viewModel.privacy, battery: viewModel.battery)
+                        .transition(.opacity)
+                case .focus:
+                    FocusTimerView(focus: viewModel.focus)
                         .transition(.opacity)
                 }
             }
@@ -230,15 +284,54 @@ private struct ExpandedView: View {
             .padding(.bottom, 14)
         }
         .foregroundStyle(.white)
+        .overlay(alignment: .bottom) {
+            Group {
+                if let toast = viewModel.toast {
+                    ToastView(text: toast)
+                } else if let hud = viewModel.levelHUD {
+                    HStack(spacing: 8) {
+                        Image(systemName: hud.symbol)
+                            .font(.system(size: 11, weight: .semibold))
+                        LevelBar(value: hud.value)
+                            .frame(width: 120)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 7)
+                    .background(Capsule().fill(Color(white: 0.12)))
+                }
+            }
+            .padding(.bottom, 10)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
+    }
+}
+
+private struct ToastView: View {
+    let text: String
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: 11, weight: .bold))
+            Text(text)
+                .font(.system(size: 11, weight: .semibold))
+                .lineLimit(1)
+        }
+        .foregroundStyle(.black)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 7)
+        .background(Capsule().fill(Color.white))
+        .shadow(color: .black.opacity(0.5), radius: 8, y: 2)
     }
 }
 
 private struct TabSwitcher: View {
+    let tabs: [NotchTab]
     @Binding var selection: NotchTab
 
     var body: some View {
         HStack(spacing: 2) {
-            ForEach(NotchTab.allCases) { tab in
+            ForEach(tabs) { tab in
                 Button {
                     withAnimation(NotchViewModel.spring) { selection = tab }
                 } label: {
@@ -254,27 +347,6 @@ private struct TabSwitcher: View {
                 .buttonStyle(.plain)
                 .help(tab.title)
             }
-        }
-    }
-}
-
-private struct HeaderStatus: View {
-    @ObservedObject var battery: BatteryMonitor
-    let selectedTab: NotchTab
-
-    var body: some View {
-        if battery.status.hasBattery {
-            HStack(spacing: 4) {
-                Text("\(battery.status.percentage)%")
-                    .font(.system(size: 11, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(.white.opacity(0.75))
-                BatterySymbol(status: battery.status)
-            }
-        } else {
-            Text(selectedTab.title)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.6))
-                .lineLimit(1)
         }
     }
 }

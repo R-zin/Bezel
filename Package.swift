@@ -15,7 +15,18 @@ let package = Package(
                 .linkedFramework("QuickLookThumbnailing"),
                 .linkedFramework("ScriptingBridge"),
                 .linkedFramework("ServiceManagement"),
+                .linkedFramework("CoreAudio"),
+                .linkedFramework("AudioToolbox"),
+                .linkedFramework("CoreMediaIO"),
+                .linkedFramework("EventKit"),
+                .linkedFramework("Vision"),
+                .linkedFramework("PDFKit"),
             ]
+        ),
+        .testTarget(
+            name: "BezelTests",
+            dependencies: ["Bezel"],
+            path: "Tests/BezelTests"
         ),
     ],
     swiftLanguageVersions: [.v5]

@@ -111,6 +111,17 @@ final class NotchHostingView: NSHostingView<NotchContainerView> {
         viewModel?.hoverChanged(false)
     }
 
+    // MARK: Scroll shortcuts
+
+    /// Vertical scroll over the island adjusts volume (⌥: brightness / scrubbing).
+    /// Horizontal scrolls fall through so the shelf and clipboard carousels still scroll.
+    override func scrollWheel(with event: NSEvent) {
+        if viewModel?.handleScroll(event) == true {
+            return
+        }
+        super.scrollWheel(with: event)
+    }
+
     // MARK: NSDraggingDestination
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {

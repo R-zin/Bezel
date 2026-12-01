@@ -36,6 +36,12 @@ final class ShelfStore: ObservableObject {
         items.removeAll()
     }
 
+    /// Swaps the whole shelf for new files (e.g. a freshly built .zip).
+    func replaceAll(with urls: [URL]) {
+        items.removeAll()
+        add(urls)
+    }
+
     private func generateThumbnail(for item: ShelfItem) {
         let request = QLThumbnailGenerator.Request(
             fileAt: item.url,
@@ -65,18 +71,19 @@ struct FileShelfView: View {
             DropZone(isTargeted: viewModel.isDropTargeted)
         } else {
             VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 10) {
-                    Text(shelf.items.count == 1 ? "1 item" : "\(shelf.items.count) items")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.6))
-                    Spacer()
+                HStack(spacing: 8) {
+                    DropActionPills(runner: viewModel.dropActions, urls: shelf.urls) { action in
+                        viewModel.runDropAction(action)
+                    }
+                    Spacer(minLength: 4)
                     Button {
                         AirDropSender.send(shelf.urls)
                     } label: {
-                        Label("AirDrop", systemImage: "airplayaudio")
-                            .labelStyle(.titleAndIcon)
+                        Image(systemName: "airplayaudio")
+                            .font(.system(size: 10, weight: .bold))
                     }
                     .buttonStyle(ChipButtonStyle(tint: .blue))
+                    .help("AirDrop")
 
                     SharePickerButton(
                         urls: shelf.urls,

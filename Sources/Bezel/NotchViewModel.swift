@@ -11,15 +11,25 @@ enum NotchState: Equatable {
 enum NotchTab: String, CaseIterable, Identifiable {
     case media
     case shelf
-    case hud
+    case clipboard
+    case calendar
+    case system
+    case focus
 
     var id: String { rawValue }
+
+    /// Tabs shown in the left wing of the expanded header; the rest go in the right wing.
+    static let leadingTabs: [NotchTab] = [.media, .shelf, .clipboard]
+    static let trailingTabs: [NotchTab] = [.calendar, .system, .focus]
 
     var symbol: String {
         switch self {
         case .media: return "music.note"
         case .shelf: return "tray.full.fill"
-        case .hud: return "timer"
+        case .clipboard: return "doc.on.clipboard.fill"
+        case .calendar: return "calendar"
+        case .system: return "gauge.with.dots.needle.33percent"
+        case .focus: return "timer"
         }
     }
 
@@ -27,7 +37,10 @@ enum NotchTab: String, CaseIterable, Identifiable {
         switch self {
         case .media: return "Now Playing"
         case .shelf: return "Shelf"
-        case .hud: return "System"
+        case .clipboard: return "Clipboard"
+        case .calendar: return "Up Next"
+        case .system: return "System"
+        case .focus: return "Focus"
         }
     }
 }
@@ -35,7 +48,7 @@ enum NotchTab: String, CaseIterable, Identifiable {
 /// Short-lived notifications shown in the peek pill.
 enum PillNotification: Equatable {
     case charging(percentage: Int)
-    case timerDone
+    case phaseComplete(FocusTimer.Phase)
 }
 
 /// Single source of truth for the island: visual state, selected tab, transient pills,
@@ -48,12 +61,19 @@ final class NotchViewModel: ObservableObject {
     @Published var selectedTab: NotchTab = .media
     @Published private(set) var geometry: NotchGeometry
     @Published private(set) var pill: PillNotification?
+    @Published private(set) var levelHUD: LevelHUD?
+    @Published private(set) var toast: String?
     @Published private(set) var isDropTargeted = false
 
     let media = MediaController()
     let shelf = ShelfStore()
     let battery = BatteryMonitor()
-    let timer = CountdownTimer()
+    let focus = FocusTimer()
+    let privacy = PrivacyMonitor()
+    let clipboard = ClipboardStore()
+    let calendar = CalendarMonitor()
+    let system = SystemControl()
+    let dropActions = DropActionRunner()
 
     /// Called after every state change so the window layer can refresh hit-testing.
     var onStateChange: ((NotchState) -> Void)?
@@ -64,10 +84,14 @@ final class NotchViewModel: ObservableObject {
     private var isFileDragActive = false
     private var isInteractionLocked = false
     private var mediaIsPlaying = false
-    private var timerIsRunning = false
+    private var focusIsRunning = false
+    private var privacyIsActive = false
+    private var meetingIsImminent = false
 
     private var collapseTask: Task<Void, Never>?
     private var pillTask: Task<Void, Never>?
+    private var levelTask: Task<Void, Never>?
+    private var toastTask: Task<Void, Never>?
     private var cancellables = Set<AnyCancellable>()
 
     init() {
@@ -82,11 +106,40 @@ final class NotchViewModel: ObservableObject {
             }
             .store(in: &cancellables)
 
-        timer.$isRunning
+        focus.$isRunning
             .removeDuplicates()
             .sink { [weak self] running in
-                self?.timerIsRunning = running
+                self?.focusIsRunning = running
                 self?.recompute()
+            }
+            .store(in: &cancellables)
+
+        privacy.$isMicInUse
+            .combineLatest(privacy.$isCameraInUse)
+            .map { $0 || $1 }
+            .removeDuplicates()
+            .sink { [weak self] active in
+                self?.privacyIsActive = active
+                self?.recompute()
+            }
+            .store(in: &cancellables)
+
+        calendar.$imminentMeeting
+            .map { $0 != nil }
+            .removeDuplicates()
+            .sink { [weak self] imminent in
+                self?.meetingIsImminent = imminent
+                self?.recompute()
+            }
+            .store(in: &cancellables)
+
+        // CPU / network sampling only while the System tab is actually on screen.
+        $state
+            .combineLatest($selectedTab)
+            .map { $0 == .expanded && $1 == .system }
+            .removeDuplicates()
+            .sink { [weak self] visible in
+                self?.system.setSampling(visible)
             }
             .store(in: &cancellables)
 
@@ -94,15 +147,18 @@ final class NotchViewModel: ObservableObject {
             self?.showPill(.charging(percentage: percentage))
         }
 
-        timer.onFinish = { [weak self] in
-            NSSound(named: "Glass")?.play()
-            self?.showPill(.timerDone)
+        focus.onPhaseComplete = { [weak self] finished in
+            NSSound(named: finished == .focus ? "Glass" : "Hero")?.play()
+            self?.showPill(.phaseComplete(finished))
         }
     }
 
     func start() {
         media.start()
         battery.start()
+        privacy.start()
+        clipboard.start()
+        calendar.start()
     }
 
     // MARK: Geometry & hit testing
@@ -174,7 +230,53 @@ final class NotchViewModel: ObservableObject {
         }
     }
 
-    // MARK: File dragging
+    // MARK: Scroll shortcuts
+
+    /// Vertical scroll over the island: output volume, or display brightness while holding ⌥
+    /// (track scrubbing when the display has no controllable backlight).
+    /// Returns false for mostly horizontal scrolls so carousels keep working.
+    func handleScroll(_ event: NSEvent) -> Bool {
+        let deltaX = event.scrollingDeltaX
+        let deltaY = event.scrollingDeltaY
+        guard abs(deltaY) > abs(deltaX), deltaY != 0 else { return false }
+
+        // Fingers moving up always means "more", regardless of natural scrolling.
+        let directional = event.isDirectionInvertedFromDevice ? -deltaY : deltaY
+        let step = Float(event.hasPreciseScrollingDeltas ? directional / 400 : directional / 16)
+
+        if event.modifierFlags.contains(.option) {
+            if let brightness = system.adjustBrightness(by: step) {
+                showLevel(LevelHUD(kind: .brightness, value: Double(brightness)))
+            } else {
+                let seconds = Double(step) * 120
+                if let progress = media.nudge(bySeconds: seconds) {
+                    showLevel(LevelHUD(kind: .scrub(seconds: seconds), value: progress))
+                }
+            }
+        } else {
+            let volume = system.adjustVolume(by: step)
+            showLevel(LevelHUD(kind: .volume, value: Double(volume)))
+        }
+        return true
+    }
+
+    private func showLevel(_ hud: LevelHUD) {
+        levelTask?.cancel()
+        if levelHUD == nil {
+            withAnimation(Self.spring) { levelHUD = hud }
+        } else {
+            levelHUD = hud
+        }
+        recompute()
+        levelTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(1200))
+            guard !Task.isCancelled, let self else { return }
+            withAnimation(Self.spring) { self.levelHUD = nil }
+            self.recompute()
+        }
+    }
+
+    // MARK: File dragging & drop actions
 
     func fileDragApproached() {
         guard !isFileDragActive else { return }
@@ -209,7 +311,13 @@ final class NotchViewModel: ObservableObject {
         expand(tab: .shelf)
     }
 
-    // MARK: Pills
+    func runDropAction(_ action: DropAction) {
+        dropActions.run(action, shelf: shelf) { [weak self] message in
+            self?.showToast(message)
+        }
+    }
+
+    // MARK: Pills & toasts
 
     func showPill(_ notification: PillNotification, duration: Duration = .seconds(2.5)) {
         pillTask?.cancel()
@@ -223,10 +331,21 @@ final class NotchViewModel: ObservableObject {
         }
     }
 
+    /// Brief confirmation shown at the bottom of the expanded island.
+    func showToast(_ message: String) {
+        toastTask?.cancel()
+        withAnimation(Self.spring) { toast = message }
+        toastTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(2200))
+            guard !Task.isCancelled, let self else { return }
+            withAnimation(Self.spring) { self.toast = nil }
+        }
+    }
+
     // MARK: State machine
 
     private var hasLiveActivity: Bool {
-        pill != nil || mediaIsPlaying || timerIsRunning
+        pill != nil || levelHUD != nil || mediaIsPlaying || focusIsRunning || privacyIsActive || meetingIsImminent
     }
 
     private func scheduleCollapse() {
