@@ -3,11 +3,15 @@
 A native macOS menu-bar utility that turns the MacBook notch into an interactive "Dynamic Island".
 
 - **Idle**: pure black, same size as the hardware notch (on displays without a notch, a 180×32 pt pill at the top center).
-- **Peek**: hovering, music playing, a running timer or a pill notification widens the island to show album art and an animated equalizer (or charging/timer status).
-- **Expanded**: click the island, or drag files toward it, to open a 380 pt wide panel that reaches 160 pt below the notch, with three tabs:
+- **Peek**: hovering or a live activity widens the island into two "wings" beside the notch. In priority order it shows: the volume/brightness level while you scroll, a pill notification (charging, focus phase done), a meeting starting within 5 minutes, music (art + equalizer), the focus ring, and orange/green mic/camera dots (click to mute the mic).
+- **Expanded**: click the island, or drag files toward it, to open a 380 pt wide panel that reaches 160 pt below the notch, with six tabs (three in each wing):
   - **Now Playing**: Apple Music / Spotify track info, artwork, play/pause, previous/next and a progress bar you can drag to seek.
-  - **Shelf**: drop files to hold them temporarily, drag them back out, AirDrop them in one click or share via the system picker.
-  - **System**: battery gauge and a countdown timer. Plugging in the charger shows a brief "charging" pill.
+  - **Shelf**: drop files to hold them, drag them back out, AirDrop or share them. Context-aware quick actions appear for what's on the shelf: **Text** (OCR images with Vision and copy the text), **Zip** (compress everything into one `.zip` that replaces the shelf items) and **PDF** (combine images and text/RTF/HTML files into one paginated PDF).
+  - **Clipboard**: the last 8 things you copied (text, links, files, hex colors with swatches, images). Click a card to copy it again or drag it into any app. Items marked concealed by password managers are never recorded.
+  - **Up Next**: meetings in the next hour from your calendars, with a live countdown and a **Join** button for Zoom, Google Meet, Teams and Webex links.
+  - **System**: mic/camera status with a Mute Mic toggle, volume and brightness sliders, live CPU and network sparklines, and battery.
+  - **Focus**: a Pomodoro timer (25 min focus / 5 min break, auto-advancing) with a progress ring.
+- **Scroll shortcuts** over the island: scroll up/down to change the output volume; hold ⌥ to change the built-in display's brightness (on displays without a controllable backlight, ⌥-scroll scrubs the current track instead). Horizontal scrolling still moves the shelf and clipboard carousels.
 
 Requires macOS 14+, Swift 5.9+.
 
@@ -33,6 +37,8 @@ To publish a release, attach `build/Bezel.dmg` to a GitHub release. The website'
 ## Permissions
 
 - **Automation (Apple Events)**: the first time Bezel reads Music or Spotify, macOS asks for permission. Allow it, or enable it later under *System Settings › Privacy & Security › Automation › Bezel*. Bezel only queries players that are already running, so it never launches them. Ad-hoc signed rebuilds may ask again.
+- **Calendars** (optional): only requested when you click **Allow Calendar Access** in the Up Next tab. If you decline, the tab offers a shortcut to *Privacy & Security › Calendars*.
+- **No microphone or camera permission** is needed: Bezel only reads whether *another* app is using them and changes the input mute, it never records.
 - No Accessibility permission is needed: Bezel only watches mouse movement and clicks, never keystrokes.
 
 ## Setting it up as an Xcode project
@@ -42,10 +48,19 @@ To publish a release, attach `build/Bezel.dmg` to a GitHub release. The website'
 3. **Info** tab (or `Info.plist`):
    - `Application is agent (UIElement)` → `YES` (`LSUIElement`), so there's no Dock icon.
    - `Privacy - AppleEvents Sending Usage Description` (`NSAppleEventsUsageDescription`) → e.g. *"Bezel controls Apple Music and Spotify to show what's playing."*
+   - `Privacy - Calendars Full Access Usage Description` (`NSCalendarsFullAccessUsageDescription`) and `Privacy - Calendars Usage Description` (`NSCalendarsUsageDescription`) → e.g. *"Bezel shows your next meeting with a one-click Join button."*
 4. **Signing & Capabilities**:
    - **Remove App Sandbox**. Sending Apple Events to other apps and watching global mouse events don't work inside the sandbox (or set `com.apple.security.app-sandbox` to `NO`, as in `Resources/Bezel.entitlements`).
-   - **Hardened Runtime** → tick **Apple Events** (`com.apple.security.automation.apple-events`).
+   - **Hardened Runtime** → tick **Apple Events** (`com.apple.security.automation.apple-events`) and **Calendar** (`com.apple.security.personal-information.calendars`).
 5. **Build Settings**: Deployment target macOS 14.0.
+
+## Tests
+
+```bash
+swift test
+```
+
+Swift Testing suites cover meeting-link parsing and countdowns, hex-color parsing, the Pomodoro state machine, and the drop actions end to end (real Vision OCR on a rendered image, a real `zip` of files and folders, and multi-page PDF generation). The first OCR run on a machine can take a while as Vision loads its model.
 
 ## Website
 
@@ -61,11 +76,17 @@ The launch site is a static page in `site/` (HTML, CSS and vanilla JS, no build 
 | `AppDelegate.swift` | Entry point, status item (incl. Launch at Login toggle), global/local `NSEvent` monitors (hover, outside click, file-drag detection), toggles click-through |
 | `NotchPanel.swift` | `NotchPanel` (borderless, non-activating, `.mainMenu + 3`, all Spaces) and `NotchHostingView` (hit-testing, `NSTrackingArea`, `NSDraggingDestination`) |
 | `NotchGeometry.swift` | Notch detection via `safeAreaInsets` + auxiliary top areas, fallback pill, per-state sizes and screen rects |
-| `NotchViewModel.swift` | idle / peek / expanded state machine, spring animation, collapse debounce, pills |
-| `NotchContainerView.swift` | `RoundedCornerShape`, peek and expanded SwiftUI layouts, tab switcher |
+| `NotchViewModel.swift` | idle / peek / expanded state machine, live-activity rules, spring animation, collapse debounce, pills, toasts, scroll shortcuts |
+| `NotchContainerView.swift` | `RoundedCornerShape`, peek wings (priority order) and expanded layout, six-tab switcher, toast/level overlays |
 | `MediaPlayerModule.swift` | ScriptingBridge polling + distributed notifications, artwork, transport, scrubber, equalizer |
 | `FileShelfModule.swift` | Shelf store, QuickLook thumbnails, drag-out, AirDrop, `NSSharingServicePicker` |
-| `SystemHUDModule.swift` | IOKit battery monitor, countdown timer, HUD views |
+| `SystemHUDModule.swift` | IOKit battery monitor and battery symbol |
+| `PrivacyMonitorModule.swift` | CoreAudio / CoreMediaIO listeners for mic & camera activity, input mute toggle (falls back to input volume), indicator views |
+| `ClipboardShelfModule.swift` | `changeCount` polling (0.5 s), last-8 history with type detection, copy-back and drag-out |
+| `CalendarMeetingModule.swift` | EventKit upcoming events, meeting-link regex, countdowns, Join, permission fallback UI |
+| `DropActionsModule.swift` | Context-aware shelf actions: Vision OCR, `/usr/bin/zip`, PDFKit + TextKit pagination |
+| `SystemControlModule.swift` | CoreAudio output volume, DisplayServices brightness, `host_statistics` CPU and `getifaddrs` network sampling (only while the System tab is visible), sparklines |
+| `FocusTimerModule.swift` | Pomodoro state machine and ring views |
 
 **Click-through:** the panel is a fixed, transparent window big enough for the expanded island. A pointer monitor sets `ignoresMouseEvents` to `false` only while the cursor is over the island's current shape, and `hitTest` rejects points outside it. Menu-bar items next to the notch therefore stay clickable.
 
