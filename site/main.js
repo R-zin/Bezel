@@ -71,156 +71,286 @@
   }
 
   /* ---------- Hero island timeline ---------- */
-  const scene = document.querySelector("[data-scene]");
-  const island = document.querySelector("[data-island]");
-  const cursor = document.querySelector("[data-cursor]");
-  const ripple = document.querySelector("[data-ripple]");
-  const file = document.querySelector("[data-file]");
+  const hero = document.querySelector(".hero");
+  const display = document.querySelector("[data-display]");
+  if (!hero || !display) return;
+
+  const pointer = display.querySelector("[data-pointer]");
+  const ripple = display.querySelector("[data-ripple]");
   const caption = document.querySelector("[data-caption]");
-  if (!scene || !island) return;
+  const chips = [...document.querySelectorAll("[data-scene-index]")];
+  const npFill = display.querySelector("[data-np-fill]");
+  const npElapsed = display.querySelector("[data-np-elapsed]");
+  const npRemaining = display.querySelector("[data-np-remaining]");
+  const chargeFill = display.querySelector("[data-charge-fill]");
+  const chargeText = display.querySelector("[data-charge-text]");
+  const timerRing = display.querySelector("[data-timer-ring]");
+  const timerText = display.querySelector("[data-timer-text]");
+
+  // Pointer targets in stage units: x from the display's centre, y from its top edge.
+  // The desktop file and resting spot come from CSS so they adapt to the stage size.
+  const cssPos = (name) => {
+    const style = getComputedStyle(display);
+    return [parseFloat(style.getPropertyValue(`--${name}-x`)), parseFloat(style.getPropertyValue(`--${name}-y`))];
+  };
+  const POS = {
+    get rest() { return cssPos("rest"); },
+    get file() { const [x, y] = cssPos("file"); return [x + 0.4, y + 3.2]; },
+    notch: [0.6, 1.4],
+    drop: [1.4, 9],
+  };
+  const RING = 50.27; // circumference of the timer ring (r = 8)
+
+  const fmt = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+  const setState = (state) => { display.dataset.state = state; };
+  const movePointer = ([x, y]) => {
+    pointer.style.setProperty("--px", x);
+    pointer.style.setProperty("--py", y);
+  };
+  const restartClass = (el, name) => {
+    el.classList.remove(name);
+    void el.offsetWidth; // restart the CSS animation
+    el.classList.add(name);
+  };
+  const say = (text) => {
+    if (caption.textContent === text) return;
+    caption.classList.add("swap");
+    setTimeout(() => {
+      caption.textContent = text;
+      caption.classList.remove("swap");
+    }, 200);
+  };
+
+  // Live readouts --------------------------------------------------------------
+  const music = { elapsed: 72, total: 223 };
+  const charge = { level: 78 };
+  const timer = { left: 60, total: 60 };
+  const renderMusic = () => {
+    npElapsed.textContent = fmt(music.elapsed);
+    npRemaining.textContent = `-${fmt(music.total - music.elapsed)}`;
+    npFill.style.transform = `scaleX(${music.elapsed / music.total})`;
+  };
+  const renderCharge = () => {
+    chargeText.textContent = `${charge.level}%`;
+    chargeFill.style.transform = `scaleX(${charge.level / 100})`;
+  };
+  const renderTimer = () => {
+    timerText.textContent = fmt(timer.left);
+    timerRing.style.strokeDashoffset = `${RING * (1 - timer.left / timer.total)}`;
+  };
 
   if (reducedMotion) {
-    island.dataset.state = "expanded-music";
-    caption.textContent = "Music, files and timers — right in the notch.";
+    // No autoplay: each chip simply shows that scene's resting state.
+    const still = [
+      { state: "expanded-music", text: "Music, right in the notch." },
+      { state: "peek-charge", text: "A pill shows the charge when you plug in." },
+      { state: "expanded-shelf", text: "Files wait on the shelf, ready to AirDrop." },
+      { state: "peek-timer", text: "Timers count down in the wings." },
+    ];
+    charge.level = 82;
+    renderMusic(); renderCharge(); renderTimer();
+    const show = (index) => {
+      chips.forEach((chip, i) => {
+        chip.classList.toggle("is-active", i === index);
+        chip.setAttribute("aria-pressed", String(i === index));
+      });
+      setState(still[index].state);
+      display.classList.toggle("dropped", still[index].state === "expanded-shelf");
+      caption.textContent = still[index].text;
+    };
+    chips.forEach((chip, i) => chip.addEventListener("click", () => show(i)));
+    show(0);
     return;
   }
 
+  // Pause-aware clock ------------------------------------------------------------
   // The timeline only advances while the stage is on screen and the tab is visible.
   let visible = false;
-  let resumeWaiters = [];
+  let waiters = [];
   const isRunning = () => visible && !document.hidden;
-  const notifyIfRunning = () => {
+  const syncRunning = () => {
+    hero.classList.toggle("is-paused", !isRunning());
     if (!isRunning()) return;
-    const waiters = resumeWaiters;
-    resumeWaiters = [];
-    waiters.forEach((resolve) => resolve());
+    const ready = waiters;
+    waiters = [];
+    ready.forEach((resolve) => resolve());
   };
-  const whenRunning = () => (isRunning() ? Promise.resolve() : new Promise((r) => resumeWaiters.push(r)));
+  const whenRunning = () => (isRunning() ? Promise.resolve() : new Promise((resolve) => waiters.push(resolve)));
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    syncRunning();
+  }, { threshold: 0.2 }).observe(display);
+  document.addEventListener("visibilitychange", syncRunning);
 
-  new IntersectionObserver(
-    ([entry]) => {
-      visible = entry.isIntersecting;
-      notifyIfRunning();
+  // Each play() bumps the generation; waits from an older generation throw to unwind.
+  class Cancelled extends Error {}
+  let generation = 0;
+  const wait = async (ms, gen) => {
+    let left = ms;
+    while (left > 0) {
+      await whenRunning();
+      if (gen !== generation) throw new Cancelled();
+      const slice = Math.min(left, 100);
+      await new Promise((resolve) => setTimeout(resolve, slice));
+      left -= slice;
+    }
+    if (gen !== generation) throw new Cancelled();
+  };
+
+  const tickers = new Set();
+  const every = (ms, fn) => tickers.add(setInterval(() => { if (isRunning()) fn(); }, ms));
+  const stopTickers = () => { tickers.forEach(clearInterval); tickers.clear(); };
+
+  const click = async (gen) => {
+    pointer.classList.add("press");
+    restartClass(ripple, "go");
+    await wait(140, gen);
+    pointer.classList.remove("press");
+  };
+
+  // Scenes -------------------------------------------------------------------------
+  // `duration` must equal the sum of the scene's waits; it drives the chip's progress bar.
+  const scenes = [
+    {
+      duration: 9000,
+      async run(gen) {
+        say("Hover the notch to peek.");
+        await wait(500, gen);
+        movePointer(POS.notch);
+        await wait(1000, gen);
+        setState("peek-music");
+        await wait(1300, gen);
+        say("Click to expand.");
+        await click(gen);
+        setState("expanded-music");
+        restartClass(display, "glinting");
+        renderMusic();
+        every(1000, () => {
+          music.elapsed = Math.min(music.total, music.elapsed + 1);
+          renderMusic();
+        });
+        await wait(3700, gen);
+        say("Move away and it tucks back in.");
+        movePointer(POS.rest);
+        await wait(700, gen);
+        stopTickers();
+        setState("peek-music");
+        await wait(1100, gen);
+        setState("idle");
+        await wait(560, gen);
+      },
     },
-    { threshold: 0.25 }
-  ).observe(scene);
-  document.addEventListener("visibilitychange", notifyIfRunning);
+    {
+      duration: 5000,
+      async run(gen) {
+        say("Plug in, and a pill shows the charge.");
+        charge.level = 78;
+        renderCharge();
+        await wait(500, gen);
+        setState("peek-charge");
+        every(420, () => {
+          if (charge.level < 82) {
+            charge.level += 1;
+            renderCharge();
+          }
+        });
+        await wait(3200, gen);
+        stopTickers();
+        setState("idle");
+        await wait(1300, gen);
+      },
+    },
+    {
+      duration: 7800,
+      async run(gen) {
+        say("Drag a file onto the notch to shelve it.");
+        await wait(300, gen);
+        movePointer(POS.file);
+        await wait(1100, gen);
+        pointer.classList.add("press", "dragging");
+        display.classList.add("dragging");
+        await wait(350, gen);
+        movePointer(POS.drop);
+        await wait(450, gen);
+        setState("expanded-shelf");
+        display.classList.add("drop-hot");
+        await wait(700, gen);
+        pointer.classList.remove("press");
+        pointer.classList.add("dropping");
+        display.classList.remove("drop-hot");
+        display.classList.add("dropped");
+        say("Shelved. AirDrop it or drag it back out.");
+        await wait(400, gen);
+        pointer.classList.remove("dragging", "dropping");
+        display.classList.remove("dragging");
+        await wait(2400, gen);
+        movePointer(POS.rest);
+        await wait(800, gen);
+        setState("idle");
+        await wait(700, gen);
+        display.classList.remove("dropped");
+        await wait(600, gen);
+      },
+    },
+    {
+      duration: 5600,
+      async run(gen) {
+        say("Timers count down in the wings.");
+        timer.left = timer.total;
+        renderTimer();
+        await wait(400, gen);
+        setState("peek-timer");
+        every(1000, () => {
+          timer.left = Math.max(0, timer.left - 1);
+          renderTimer();
+        });
+        await wait(4200, gen);
+        stopTickers();
+        setState("idle");
+        await wait(1000, gen);
+      },
+    },
+  ];
 
-  const wait = async (ms) => {
-    await whenRunning();
-    await new Promise((r) => setTimeout(r, ms));
-    await whenRunning();
+  const activate = (index) => {
+    chips.forEach((chip, i) => {
+      const active = i === index;
+      chip.setAttribute("aria-pressed", String(active));
+      chip.style.setProperty("--dur", `${scenes[i].duration}ms`);
+      chip.classList.remove("is-active");
+      if (active) {
+        void chip.offsetWidth; // restart the progress bar
+        chip.classList.add("is-active");
+      }
+    });
   };
 
-  const setState = (state) => { island.dataset.state = state; };
-  const say = (text) => {
-    caption.style.opacity = "0";
-    setTimeout(() => {
-      caption.textContent = text;
-      caption.style.opacity = "1";
-    }, 180);
-  };
-  const moveCursor = (x, y) => {
-    cursor.style.left = `${x}%`;
-    cursor.style.top = `${y}%`;
-  };
-  const moveFile = (x, y) => {
-    file.style.left = `${x}%`;
-    file.style.top = `${y}%`;
-  };
-  const click = async () => {
-    cursor.classList.add("press");
-    ripple.style.left = cursor.style.left;
-    ripple.style.top = cursor.style.top;
-    ripple.classList.remove("go");
-    void ripple.offsetWidth; // restart the animation
-    ripple.classList.add("go");
-    await wait(150);
-    cursor.classList.remove("press");
-  };
-  const resetFile = () => {
-    file.style.transition = "none";
-    file.classList.remove("dragging", "gone");
-    file.style.opacity = "0";
-    moveFile(78, 58);
-    void file.offsetWidth;
-    file.style.transition = "";
-    file.style.opacity = "";
-  };
-
-  // Notch sits at the top-center; the cursor tip is its top-left corner.
-  const NOTCH = { x: 50.4, y: 1.0 };
-
-  async function musicScene() {
-    say("Hover to peek.");
-    moveCursor(NOTCH.x, NOTCH.y);
-    await wait(1050);
-    setState("peek-music");
-    await wait(1300);
-
-    say("Click to expand.");
-    await click();
-    setState("expanded-music");
-    await wait(3600);
-
-    say("Move away and it tucks back in.");
-    moveCursor(63, 46);
-    await wait(750);
-    setState("peek-music");
-    await wait(1700);
+  const resetStage = () => {
+    stopTickers();
     setState("idle");
-    await wait(900);
-  }
+    display.classList.remove("dropped", "drop-hot", "dragging", "glinting");
+    pointer.classList.remove("press", "dragging", "dropping");
+    movePointer(POS.rest);
+    music.elapsed = 72;
+    renderMusic();
+  };
 
-  async function chargeScene() {
-    say("Plug in, and a pill lets you know.");
-    await wait(400);
-    setState("peek-charge");
-    await wait(2500);
-    setState("idle");
-    await wait(900);
-  }
-
-  async function shelfScene() {
-    say("Drag files onto the notch to shelve them.");
-    moveCursor(78.6, 58.6);
-    await wait(1050);
-    cursor.classList.add("press");
-    file.classList.add("dragging");
-    await wait(250);
-
-    moveCursor(NOTCH.x + 1, 9);
-    moveFile(NOTCH.x, 9);
-    await wait(550);
-    setState("expanded-shelf");
-    await wait(650);
-
-    cursor.classList.remove("press");
-    file.classList.add("gone");
-    island.classList.add("dropped");
-    await wait(2600);
-
-    say("Drag it back out whenever you need it.");
-    moveCursor(66, 50);
-    await wait(900);
-    setState("idle");
-    island.classList.remove("dropped");
-    await wait(700);
-    resetFile();
-    moveCursor(70, 72);
-    await wait(1100);
-  }
-
-  async function run() {
-    await wait(1100); // let the hero reveal finish
-    island.classList.add("pop");
-    await wait(700);
-    for (;;) {
-      await musicScene();
-      await chargeScene();
-      await shelfScene();
+  async function play(start) {
+    const gen = ++generation;
+    resetStage();
+    let index = start;
+    try {
+      for (;;) {
+        activate(index);
+        await scenes[index].run(gen);
+        index = (index + 1) % scenes.length;
+      }
+    } catch (error) {
+      if (!(error instanceof Cancelled)) throw error;
     }
   }
 
-  run();
+  chips.forEach((chip, i) => chip.addEventListener("click", () => play(i)));
+  renderMusic(); renderCharge(); renderTimer();
+  setTimeout(() => play(0), 900); // let the hero reveal settle first
 })();
