@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Bezel">
+  <rect width="512" height="512" rx="112" fill="#000"/>
+  <rect x="4" y="4" width="504" height="504" rx="108" fill="none" stroke="#262626" stroke-width="8"/>
+  <path fill="#fff" fill-rule="evenodd" d="M156 106H292C354 106 386 138 386 184C386 218 368 242 338 252C376 262 398 291 398 332C398 380 362 406 302 406H156Z M214 154V232H284C314 232 330 217 330 193C330 169 314 154 284 154Z M214 276V358H292C324 358 340 343 340 317C340 291 324 276 292 276Z"/>
+</svg>

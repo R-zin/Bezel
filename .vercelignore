@@ -1,0 +1,8 @@
+# Only the static site in site/ is deployed; skip the Swift app and build output.
+.build/
+build/
+.swiftpm/
+Sources/
+Resources/
+scripts/
+Package.swift

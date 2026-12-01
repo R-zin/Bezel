@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bezel — Your notch, finally useful</title>
+  <meta name="description" content="Bezel turns the MacBook notch into a live, interactive island for music, files and timers. Free and open source for macOS 14+.">
+  <meta name="theme-color" content="#000000">
+  <meta property="og:title" content="Bezel — Your notch, finally useful">
+  <meta property="og:description" content="A Dynamic Island for your Mac. Music, a file shelf and timers, right in the notch.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="main.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="nav">
+    <a class="brand" href="#top" aria-label="Bezel home">
+      <img src="assets/logo.svg" alt="" width="28" height="28">
+      <span>Bezel</span>
+    </a>
+    <nav aria-label="Primary">
+      <a href="#features">Features</a>
+      <a href="#performance">Performance</a>
+      <a href="https://github.com/R-zin/Bezel" rel="noopener">GitHub</a>
+      <a class="btn btn-small" href="#download">Download</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero" id="top">
+      <p class="eyebrow reveal" style="--d: 0">For MacBooks with a notch — and without</p>
+      <h1 class="reveal" style="--d: 1">Your notch,<br>finally useful.</h1>
+      <p class="lede reveal" style="--d: 2">
+        Bezel turns the camera notch into a live, interactive island.
+        Music, files and timers, right where your eyes already are.
+      </p>
+      <div class="cta reveal" style="--d: 3">
+        <a class="btn" href="#download" data-download>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 12.7c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.5-1-2.5-3.9ZM14.2 5.6c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4Z"/></svg>
+          Download for macOS
+        </a>
+        <a class="btn btn-ghost" href="https://github.com/R-zin/Bezel" rel="noopener">View source</a>
+      </div>
+      <p class="fineprint reveal" style="--d: 4">Free &amp; open source · macOS 14 Sonoma or later · Apple silicon</p>
+
+      <!-- Animated MacBook screen with the island -->
+      <div class="stage reveal" style="--d: 5" aria-label="Animation of the Bezel island expanding from the MacBook notch" role="img">
+        <div class="screen" data-scene>
+          <div class="menubar" aria-hidden="true">
+            <div class="menubar-left">
+              <svg class="apple" viewBox="0 0 24 24"><path d="M16.6 12.7c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.5-1-2.5-3.9ZM14.2 5.6c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4Z"/></svg>
+              <b>Finder</b><span>File</span><span>Edit</span><span>View</span><span class="hide-sm">Go</span><span class="hide-sm">Window</span>
+            </div>
+            <div class="menubar-right">
+              <span class="mb-icon"></span><span class="mb-icon"></span><span class="mb-battery"></span><span>Tue 9:41</span>
+            </div>
+          </div>
+
+          <!-- The island -->
+          <div class="island" data-island data-state="idle" aria-hidden="true">
+            <!-- Peek: music -->
+            <div class="layer layer-peek-music">
+              <span class="art art-sm"></span>
+              <span class="eq"><i></i><i></i><i></i><i></i></span>
+            </div>
+            <!-- Peek: charging -->
+            <div class="layer layer-peek-charge">
+              <svg class="bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>
+              <span class="pct">82%</span>
+            </div>
+            <!-- Expanded: now playing -->
+            <div class="layer layer-expanded-music">
+              <div class="tabs"><i class="on"></i><i></i><i></i></div>
+              <div class="np">
+                <span class="art art-lg"></span>
+                <div class="np-body">
+                  <div class="np-head">
+                    <div>
+                      <strong>Midnight Drive</strong>
+                      <small>Monochrome</small>
+                    </div>
+                    <span class="eq"><i></i><i></i><i></i><i></i></span>
+                  </div>
+                  <div class="bar"><span class="bar-fill"></span></div>
+                  <div class="times"><span>1:12</span><span>-2:31</span></div>
+                  <div class="controls">
+                    <svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zM9.5 12 18 18V6z"/></svg>
+                    <svg class="big" viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+                    <svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <!-- Expanded: shelf -->
+            <div class="layer layer-expanded-shelf">
+              <div class="tabs"><i></i><i class="on"></i><i></i></div>
+              <div class="shelf">
+                <div class="shelf-head"><span>1 item</span><span class="chip">AirDrop</span></div>
+                <div class="shelf-items">
+                  <span class="file file-in"><span class="file-icon"></span><em>Keynote.pdf</em></span>
+                  <span class="file-slot">Drop files here</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Desktop props for the drag scene -->
+          <div class="desk-file" data-file aria-hidden="true"><span class="file-icon"></span><em>Keynote.pdf</em></div>
+
+          <!-- Storytelling cursor -->
+          <svg class="cursor" data-cursor viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 3l14 8-6.2 1.4L16 20l-2.6 1.2-3.2-7.4L5 18z" fill="#fff" stroke="#000" stroke-width="1.4" stroke-linejoin="round"/>
+          </svg>
+          <span class="ripple" data-ripple aria-hidden="true"></span>
+        </div>
+        <div class="base" aria-hidden="true"></div>
+      </div>
+      <p class="caption reveal" style="--d: 6" data-caption aria-live="polite">Hover to peek. Click to expand.</p>
+    </section>
+
+    <!-- Features -->
+    <section class="features" id="features" aria-labelledby="features-title">
+      <h2 id="features-title" class="reveal">Three things, done well.</h2>
+      <div class="grid">
+        <article class="card reveal">
+          <div class="card-visual">
+            <div class="mini-island mini-music"><span class="art art-sm"></span><span class="eq"><i></i><i></i><i></i><i></i></span></div>
+          </div>
+          <h3>Now Playing</h3>
+          <p>Track, artwork and a live equalizer from Apple Music or Spotify. Play, pause, skip and scrub without leaving your app.</p>
+        </article>
+        <article class="card reveal" style="--d: 1">
+          <div class="card-visual">
+            <div class="mini-island mini-shelf"><span class="file-icon"></span><span class="file-icon"></span><span class="file-icon ghost"></span></div>
+          </div>
+          <h3>File Shelf</h3>
+          <p>Drag files onto the notch to park them. Drag them back out later, or AirDrop them in a single click.</p>
+        </article>
+        <article class="card reveal" style="--d: 2">
+          <div class="card-visual">
+            <div class="mini-island mini-hud"><svg class="bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg><span class="pct">82%</span><span class="timer">4:59</span></div>
+          </div>
+          <h3>System HUD</h3>
+          <p>Battery at a glance, a pill when you plug in, and a quick countdown timer that lives above everything.</p>
+        </article>
+      </div>
+
+      <ul class="points">
+        <li class="reveal"><strong>Never steals focus.</strong> Clicking the island keeps your current app in front.</li>
+        <li class="reveal" style="--d: 1"><strong>Clicks pass through.</strong> Menu-bar items next to the notch stay clickable.</li>
+        <li class="reveal" style="--d: 2"><strong>Every Space.</strong> Works across desktops and full-screen apps.</li>
+        <li class="reveal" style="--d: 3"><strong>No notch? No problem.</strong> External displays get a tidy pill instead.</li>
+        <li class="reveal"><strong>Starts with your Mac.</strong> Launches at login automatically; switch it off from the menu bar.</li>
+        <li class="reveal" style="--d: 1"><strong>One-drag install.</strong> A tiny disk image: drag to Applications and you're done.</li>
+      </ul>
+    </section>
+
+    <!-- Performance -->
+    <section class="performance" id="performance" aria-labelledby="perf-title">
+      <h2 id="perf-title" class="reveal">Light enough to forget.</h2>
+      <div class="stats">
+        <div class="stat reveal"><span class="num" data-count="19">0</span><span class="unit">MB</span><p>memory at steady state</p></div>
+        <div class="stat reveal" style="--d: 1"><span class="num" data-count="0.9" data-decimals="1">0</span><span class="unit">%</span><p>CPU while running</p></div>
+        <div class="stat reveal" style="--d: 2"><span class="num" data-count="0">0</span><span class="unit">leaks</span><p>growth over time</p></div>
+      </div>
+      <p class="fineprint reveal">Measured on an Apple-silicon MacBook with Spotify open, two-minute benchmark.</p>
+    </section>
+
+    <!-- Download -->
+    <section class="download" id="download" aria-labelledby="download-title">
+      <img class="download-logo reveal" src="assets/logo.svg" alt="Bezel logo" width="96" height="96">
+      <h2 id="download-title" class="reveal" style="--d: 1">Get Bezel.</h2>
+      <p class="lede reveal" style="--d: 2">Free, open source, and under a megabyte.</p>
+      <div class="cta reveal" style="--d: 3">
+        <a class="btn" href="https://github.com/R-zin/Bezel/releases/latest/download/Bezel.dmg" rel="noopener" data-download>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Download Bezel.dmg
+        </a>
+        <a class="btn btn-ghost" href="https://github.com/R-zin/Bezel#build--run-command-line-tools-or-xcode" rel="noopener">Build from source</a>
+      </div>
+      <ol class="steps reveal" style="--d: 4">
+        <li><span>1</span><p>Open <b>Bezel.dmg</b> and drag Bezel onto <b>Applications</b>.</p></li>
+        <li><span>2</span><p>Launch it. If macOS blocks it, choose <b>Open Anyway</b> in Privacy &amp; Security.</p></li>
+        <li><span>3</span><p>That's it. Bezel now <b>starts at login</b> on its own.</p></li>
+      </ol>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <a class="brand" href="#top"><img src="assets/logo.svg" alt="" width="20" height="20"><span>Bezel</span></a>
+    <p>Not affiliated with Apple. MacBook is a trademark of Apple Inc.</p>
+    <a href="https://github.com/R-zin/Bezel" rel="noopener">GitHub</a>
+  </footer>
+</body>
+</html>

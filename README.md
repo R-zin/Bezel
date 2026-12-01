@@ -11,12 +11,22 @@ A native macOS menu-bar utility that turns the MacBook notch into an interactive
 
 Requires macOS 14+, Swift 5.9+.
 
+## Install
+
+1. Download `Bezel.dmg` from the [latest release](https://github.com/R-zin/Bezel/releases/latest), open it and drag **Bezel** onto **Applications**.
+2. Launch Bezel. It isn't notarized, so macOS may block it the first time: open *System Settings › Privacy & Security* and click **Open Anyway**.
+3. Bezel registers itself to **start at login** the first time it runs from Applications. Turn that off (or back on) with **Launch at Login** in the menu-bar capsule menu; Bezel remembers if you switch it off. Copies run from the disk image or a build folder never register themselves.
+
 ## Build & run (Command Line Tools or Xcode)
 
 ```bash
 ./scripts/build-app.sh          # release build → build/Bezel.app (ad-hoc signed)
 open build/Bezel.app
+
+./scripts/make-dmg.sh           # build/Bezel.dmg: Bezel.app + Applications shortcut, compressed
 ```
+
+To publish a release, attach `build/Bezel.dmg` to a GitHub release. The website's download button points at `releases/latest/download/Bezel.dmg`.
 
 `swift build` alone compiles the binary. The script also wraps it into a proper `.app` bundle using `Resources/Info.plist` and signs it with `Resources/Bezel.entitlements`. Use the status-bar capsule icon to open the island or shelf, clear the shelf, or quit.
 
@@ -37,11 +47,18 @@ open build/Bezel.app
    - **Hardened Runtime** → tick **Apple Events** (`com.apple.security.automation.apple-events`).
 5. **Build Settings**: Deployment target macOS 14.0.
 
+## Website
+
+The launch site is a static page in `site/` (HTML, CSS and vanilla JS, no build step). Preview it with `open site/index.html`.
+
+**Deploy on Vercel:** import this repository at [vercel.com/new](https://vercel.com/new) and keep the defaults. The root `vercel.json` tells Vercel to skip install/build and serve `site/`, with security and caching headers. Every push to `main` then redeploys automatically.
+
 ## Architecture
 
 | File | Responsibility |
 | --- | --- |
-| `AppDelegate.swift` | Entry point, status item, global/local `NSEvent` monitors (hover, outside click, file-drag detection), toggles click-through |
+| `LaunchAtLogin.swift` | Registers/unregisters the `SMAppService` login item; auto-enables once installed in Applications |
+| `AppDelegate.swift` | Entry point, status item (incl. Launch at Login toggle), global/local `NSEvent` monitors (hover, outside click, file-drag detection), toggles click-through |
 | `NotchPanel.swift` | `NotchPanel` (borderless, non-activating, `.mainMenu + 3`, all Spaces) and `NotchHostingView` (hit-testing, `NSTrackingArea`, `NSDraggingDestination`) |
 | `NotchGeometry.swift` | Notch detection via `safeAreaInsets` + auxiliary top areas, fallback pill, per-state sizes and screen rects |
 | `NotchViewModel.swift` | idle / peek / expanded state machine, spring animation, collapse debounce, pills |
