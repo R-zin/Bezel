@@ -258,19 +258,30 @@ struct SharePickerButton: NSViewRepresentable {
             self.onDismiss = onDismiss
         }
 
+        /// Presents the picker as a menu (`standardShareMenuItem`) rather than with
+        /// `show(relativeTo:of:preferredEdge:)`. From a borderless, non-activating panel the
+        /// popover path blocks the main thread on a synchronous XPC call to the share
+        /// extension and freezes the app; the menu form lists the same services
+        /// (AirDrop, Messages, Mail, …) without that round trip.
         @objc func share(_ sender: NSButton) {
             guard !urls.isEmpty else { return }
             let picker = NSSharingServicePicker(items: urls)
             picker.delegate = self
-            onPresent()
-            picker.show(relativeTo: sender.bounds, of: sender, preferredEdge: .minY)
-        }
 
-        nonisolated func sharingServicePicker(
-            _ sharingServicePicker: NSSharingServicePicker,
-            didChoose service: NSSharingService?
-        ) {
-            MainActor.assumeIsolated { onDismiss() }
+            let shareItem = picker.standardShareMenuItem
+            let menu: NSMenu
+            if let submenu = shareItem.submenu {
+                shareItem.submenu = nil
+                menu = submenu
+            } else {
+                menu = NSMenu()
+                menu.addItem(shareItem)
+            }
+
+            onPresent()
+            // `popUp` runs the menu's tracking loop and returns once it closes.
+            menu.popUp(positioning: nil, at: NSPoint(x: 0, y: sender.bounds.maxY + 4), in: sender)
+            onDismiss()
         }
     }
 }

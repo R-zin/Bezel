@@ -33,7 +33,7 @@ open build/Bezel.app
    - `Application is agent (UIElement)` → `YES` (`LSUIElement`), so there's no Dock icon.
    - `Privacy - AppleEvents Sending Usage Description` (`NSAppleEventsUsageDescription`) → e.g. *"Bezel controls Apple Music and Spotify to show what's playing."*
 4. **Signing & Capabilities**:
-   - **Remove App Sandbox**. Scripting other apps with arbitrary AppleScript and watching global mouse events don't work inside the sandbox (or set `com.apple.security.app-sandbox` to `NO`, as in `Resources/Bezel.entitlements`).
+   - **Remove App Sandbox**. Sending Apple Events to other apps and watching global mouse events don't work inside the sandbox (or set `com.apple.security.app-sandbox` to `NO`, as in `Resources/Bezel.entitlements`).
    - **Hardened Runtime** → tick **Apple Events** (`com.apple.security.automation.apple-events`).
 5. **Build Settings**: Deployment target macOS 14.0.
 
@@ -46,7 +46,7 @@ open build/Bezel.app
 | `NotchGeometry.swift` | Notch detection via `safeAreaInsets` + auxiliary top areas, fallback pill, per-state sizes and screen rects |
 | `NotchViewModel.swift` | idle / peek / expanded state machine, spring animation, collapse debounce, pills |
 | `NotchContainerView.swift` | `RoundedCornerShape`, peek and expanded SwiftUI layouts, tab switcher |
-| `MediaPlayerModule.swift` | AppleScript polling + distributed notifications, artwork, transport, scrubber, equalizer |
+| `MediaPlayerModule.swift` | ScriptingBridge polling + distributed notifications, artwork, transport, scrubber, equalizer |
 | `FileShelfModule.swift` | Shelf store, QuickLook thumbnails, drag-out, AirDrop, `NSSharingServicePicker` |
 | `SystemHUDModule.swift` | IOKit battery monitor, countdown timer, HUD views |
 

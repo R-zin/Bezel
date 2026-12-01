@@ -1,4 +1,5 @@
 import AppKit
+import ScriptingBridge
 import SwiftUI
 
 // MARK: - Model
@@ -44,98 +45,169 @@ struct NowPlaying: Equatable, Sendable {
     var artworkKey: String { "\(source.rawValue):\(trackID)" }
 }
 
-// MARK: - AppleScript bridge
+// MARK: - ScriptingBridge
 
-/// All AppleScript runs on one serial queue (NSAppleScript is not thread-safe).
+enum MediaCommand: Sendable {
+    case playPause
+    case nextTrack
+    case previousTrack
+    case seek(Double)
+}
+
+/// Talks to Music and Spotify through ScriptingBridge, which sends Apple Events directly.
+/// Unlike `NSAppleScript`, nothing is compiled per call, so macOS doesn't run its
+/// XProtect script scan (and keep its ~13 MB rule set resident) once a second.
+/// Every method must be called on `MediaController`'s serial queue.
 enum MediaScripting {
-    static func run(_ source: String) -> NSAppleEventDescriptor? {
-        guard let script = NSAppleScript(source: source) else { return nil }
-        var error: NSDictionary?
-        let result = script.executeAndReturnError(&error)
-        return error == nil ? result : nil
+    /// Four-char codes shared by Music's and Spotify's `player state` enums.
+    private static let playingState: UInt32 = 0x6B50_5350 // 'kPSP'
+    private static let stoppedState: UInt32 = 0x6B50_5353 // 'kPSS'
+
+    nonisolated(unsafe) private static var applications: [MediaSource: SBApplication] = [:]
+
+    private static func application(for source: MediaSource) -> SBApplication? {
+        if let cached = applications[source] { return cached }
+        guard let app = SBApplication(bundleIdentifier: source.bundleIdentifier) else { return nil }
+        applications[source] = app
+        return app
+    }
+
+    /// Reads a scripting property only if the generated class has it, so an unexpected
+    /// scripting dictionary can never raise `NSUnknownKeyException`.
+    private static func property(_ key: String, of object: NSObject?) -> Any? {
+        guard let object, object.responds(to: NSSelectorFromString(key)) else { return nil }
+        return object.value(forKey: key)
+    }
+
+    private static func string(_ key: String, of object: NSObject?) -> String? {
+        property(key, of: object) as? String
+    }
+
+    private static func number(_ key: String, of object: NSObject?) -> Double? {
+        (property(key, of: object) as? NSNumber)?.doubleValue
     }
 
     static func fetch(_ source: MediaSource) -> NowPlaying? {
-        let script: String
-        switch source {
-        case .music:
-            script = """
-            if application "Music" is running then
-                tell application "Music"
-                    try
-                        if player state is stopped then return {"stopped"}
-                        set t to current track
-                        return {(player state as text), (name of t), (artist of t), (album of t), (duration of t), (player position), (persistent ID of t), ""}
-                    on error
-                        return {"stopped"}
-                    end try
-                end tell
-            end if
-            return {"stopped"}
-            """
-        case .spotify:
-            script = """
-            if application "Spotify" is running then
-                tell application "Spotify"
-                    try
-                        if player state is stopped then return {"stopped"}
-                        set t to current track
-                        return {(player state as text), (name of t), (artist of t), (album of t), ((duration of t) / 1000), (player position), (id of t), (artwork url of t)}
-                    on error
-                        return {"stopped"}
-                    end try
-                end tell
-            end if
-            return {"stopped"}
-            """
-        }
+        guard let app = application(for: source), app.isRunning else { return nil }
 
-        guard let list = run(script), list.numberOfItems >= 8 else { return nil }
-        let state = list.atIndex(1)?.stringValue ?? "stopped"
-        guard state != "stopped" else { return nil }
+        let state = (property("playerState", of: app) as? NSNumber)?.uint32Value ?? stoppedState
+        guard state != stoppedState,
+              let track = property("currentTrack", of: app) as? SBObject
+        else { return nil }
 
-        let artwork = list.atIndex(8)?.stringValue ?? ""
+        // `currentTrack` is a lazy object specifier; only the property reads below send
+        // Apple Events. Each one is a round trip to the player, so a steady-state poll
+        // reads just three: player state, track ID and position.
+        let idKey = source == .music ? "persistentID" : "id"
+        // An empty track (nothing loaded) has no identifier; treat it as stopped.
+        guard let trackID = string(idKey, of: track), !trackID.isEmpty else { return nil }
+
+        let metadata = metadata(for: source, trackID: trackID, track: track)
         return NowPlaying(
             source: source,
-            trackID: list.atIndex(7)?.stringValue ?? "",
-            title: list.atIndex(2)?.stringValue ?? "Unknown Title",
-            artist: list.atIndex(3)?.stringValue ?? "",
-            album: list.atIndex(4)?.stringValue ?? "",
-            isPlaying: state == "playing",
-            duration: list.atIndex(5)?.doubleValue ?? 0,
-            position: list.atIndex(6)?.doubleValue ?? 0,
-            artworkURL: artwork.isEmpty ? nil : artwork,
+            trackID: trackID,
+            title: metadata.title,
+            artist: metadata.artist,
+            album: metadata.album,
+            isPlaying: state == playingState,
+            duration: metadata.duration,
+            position: number("playerPosition", of: app) ?? 0,
+            artworkURL: metadata.artworkURL,
             fetchedAt: Date()
         )
     }
 
+    /// Track fields that only change with the track, read once per track ID.
+    private struct TrackMetadata {
+        var trackID: String
+        var title: String
+        var artist: String
+        var album: String
+        var duration: Double
+        var artworkURL: String?
+    }
+
+    nonisolated(unsafe) private static var metadataCache: [MediaSource: TrackMetadata] = [:]
+
+    private static func metadata(for source: MediaSource, trackID: String, track: SBObject) -> TrackMetadata {
+        if let cached = metadataCache[source], cached.trackID == trackID {
+            return cached
+        }
+
+        var duration = number("duration", of: track) ?? 0
+        var artworkURL: String?
+        if source == .spotify {
+            duration /= 1000 // Spotify reports milliseconds.
+            artworkURL = string("artworkUrl", of: track)
+        }
+
+        let metadata = TrackMetadata(
+            trackID: trackID,
+            title: string("name", of: track) ?? "Unknown Title",
+            artist: string("artist", of: track) ?? "",
+            album: string("album", of: track) ?? "",
+            duration: duration,
+            artworkURL: artworkURL?.isEmpty == false ? artworkURL : nil
+        )
+        metadataCache[source] = metadata
+        return metadata
+    }
+
+    static func perform(_ command: MediaCommand, on source: MediaSource) {
+        guard let app = application(for: source), app.isRunning else { return }
+        switch command {
+        case .playPause:
+            invoke("playpause", on: app)
+        case .nextTrack:
+            invoke("nextTrack", on: app)
+        case .previousTrack:
+            invoke("previousTrack", on: app)
+        case .seek(let seconds):
+            if app.responds(to: NSSelectorFromString("setPlayerPosition:")) {
+                app.setValue(seconds, forKey: "playerPosition")
+            }
+        }
+    }
+
+    private static func invoke(_ selectorName: String, on app: SBApplication) {
+        let selector = NSSelectorFromString(selectorName)
+        if app.responds(to: selector) {
+            _ = app.perform(selector)
+        }
+    }
+
     static func musicArtworkData() -> Data? {
-        let script = """
-        if application "Music" is running then
-            tell application "Music"
-                try
-                    return raw data of artwork 1 of current track
-                end try
-            end tell
-        end if
-        return ""
-        """
-        guard let descriptor = run(script), descriptor.stringValue?.isEmpty != true else { return nil }
-        let data = descriptor.data
-        return data.isEmpty ? nil : data
+        guard let app = application(for: .music), app.isRunning,
+              let track = property("currentTrack", of: app) as? SBObject,
+              let artworks = property("artworks", of: track) as? SBElementArray,
+              artworks.count > 0,
+              let artwork = artworks.object(at: 0) as? SBObject
+        else { return nil }
+
+        if let data = property("rawData", of: artwork) as? Data, !data.isEmpty {
+            return data
+        }
+        if let image = property("data", of: artwork) as? NSImage {
+            return image.tiffRepresentation
+        }
+        return nil
     }
 }
 
 // MARK: - Controller
 
-/// Polls Apple Music / Spotify once per second (only while they are running, so the
-/// app is never launched by Bezel) and refreshes instantly on their player notifications.
+/// Refreshes instantly on Apple Music / Spotify player notifications (play, pause, track
+/// change) and polls every few seconds as a fallback, only while a player is running so
+/// Bezel never launches one. Each ScriptingBridge read is an Apple Event round trip, so a
+/// slow fallback poll keeps idle CPU low; the progress bar interpolates between polls.
 @MainActor
 final class MediaController: ObservableObject {
     @Published private(set) var track: NowPlaying?
     @Published private(set) var artwork: NSImage?
 
-    private let scriptQueue = DispatchQueue(label: "app.bezel.applescript", qos: .userInitiated)
+    private static let pollInterval: TimeInterval = 5
+
+    private let scriptQueue = DispatchQueue(label: "app.bezel.scripting-bridge", qos: .userInitiated)
     private var pollTimer: Timer?
     private var isFetching = false
     private var artworkKey: String?
@@ -144,7 +216,7 @@ final class MediaController: ObservableObject {
     func start() {
         guard pollTimer == nil else { return }
 
-        let timer = Timer(timeInterval: 1.0, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: Self.pollInterval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.refresh() }
         }
         RunLoop.main.add(timer, forMode: .common)
@@ -196,15 +268,15 @@ final class MediaController: ObservableObject {
         current.fetchedAt = now
         current.isPlaying.toggle()
         track = current
-        send("playpause")
+        send(.playPause)
     }
 
     func nextTrack() {
-        send("next track")
+        send(.nextTrack)
     }
 
     func previousTrack() {
-        send("previous track")
+        send(.previousTrack)
     }
 
     func seek(toFraction fraction: Double) {
@@ -213,7 +285,7 @@ final class MediaController: ObservableObject {
         current.position = target
         current.fetchedAt = Date()
         track = current
-        send("set player position to \(String(format: "%.2f", target))")
+        send(.seek(target))
     }
 
     func openPlayer(_ source: MediaSource) {
@@ -227,11 +299,10 @@ final class MediaController: ObservableObject {
 
     // MARK: Private
 
-    private func send(_ command: String) {
+    private func send(_ command: MediaCommand) {
         guard let source = track?.source else { return }
-        let script = "tell application \"\(source.rawValue)\" to \(command)"
         scriptQueue.async { [weak self] in
-            _ = MediaScripting.run(script)
+            MediaScripting.perform(command, on: source)
             Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(250))
                 self?.refresh()
