@@ -18,11 +18,12 @@ enum BezelMain {
 /// Owns the notch panel, the status-bar menu and the global pointer monitors that keep
 /// the island click-through everywhere except over its visible shape.
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let viewModel: NotchViewModel
     private var panel: NotchPanel?
     private var hostingView: NotchHostingView?
     private var statusItem: NSStatusItem?
+    private var launchAtLoginItem: NSMenuItem?
     private var eventMonitors: [Any] = []
     private var pointerInside = false
     private var dragChangeCountAtMouseDown = NSPasteboard(name: .drag).changeCount
@@ -46,6 +47,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         viewModel.start()
+        LaunchAtLogin.enableIfAppropriate()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -184,7 +186,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(makeItem("Open Shelf", action: #selector(openShelf)))
         menu.addItem(makeItem("Clear Shelf", action: #selector(clearShelf)))
         menu.addItem(.separator())
+        let loginItem = makeItem("Launch at Login", action: #selector(toggleLaunchAtLogin))
+        menu.addItem(loginItem)
+        launchAtLoginItem = loginItem
+        menu.addItem(.separator())
         menu.addItem(makeItem("Quit Bezel", action: #selector(quit), key: "q"))
+        menu.delegate = self
         item.menu = menu
         statusItem = item
     }
@@ -205,6 +212,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func clearShelf() {
         viewModel.shelf.clear()
+    }
+
+    @objc private func toggleLaunchAtLogin() {
+        LaunchAtLogin.setEnabled(!LaunchAtLogin.isEnabled)
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        launchAtLoginItem?.state = LaunchAtLogin.isEnabled ? .on : .off
+        launchAtLoginItem?.title = LaunchAtLogin.requiresApproval
+            ? "Launch at Login (Approve in Settings…)"
+            : "Launch at Login"
     }
 
     @objc private func quit() {

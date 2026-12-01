@@ -14,6 +14,7 @@ let package = Package(
                 .linkedFramework("IOKit"),
                 .linkedFramework("QuickLookThumbnailing"),
                 .linkedFramework("ScriptingBridge"),
+                .linkedFramework("ServiceManagement"),
             ]
         ),
     ],
