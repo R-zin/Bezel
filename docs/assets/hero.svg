@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" width="720" height="340" role="img" aria-label="Animation: the Bezel island grows out of the MacBook notch, peeks with album art and an equalizer, then expands into a now-playing card">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b0b0b"/>
+      <stop offset="1" stop-color="#1c1c1c"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.25" cy="1" r="0.9">
+      <stop offset="0" stop-color="#2e2e2e"/>
+      <stop offset="1" stop-color="#2e2e2e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="art" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.5" stop-color="#6a6a6a"/>
+      <stop offset="1" stop-color="#141414"/>
+    </linearGradient>
+    <linearGradient id="base" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a3a3a"/>
+      <stop offset="1" stop-color="#0c0c0c"/>
+    </linearGradient>
+    <clipPath id="screen">
+      <rect x="40" y="20" width="640" height="290" rx="14"/>
+    </clipPath>
+  </defs>
+
+  <!-- MacBook screen -->
+  <rect x="32" y="12" width="656" height="306" rx="20" fill="#0d0d0d" stroke="#2a2a2a"/>
+  <g clip-path="url(#screen)">
+    <rect x="40" y="20" width="640" height="290" fill="url(#wall)"/>
+    <rect x="40" y="20" width="640" height="290" fill="url(#glow)"/>
+
+    <!-- Menu bar -->
+    <rect x="40" y="20" width="640" height="22" fill="#ffffff" fill-opacity="0.06"/>
+    <g font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="10" fill="#e6e6e6">
+      <text x="56" y="35" font-weight="700">Finder</text>
+      <text x="100" y="35">File</text>
+      <text x="128" y="35">Edit</text>
+      <text x="156" y="35">View</text>
+      <text x="625" y="35">9:41</text>
+    </g>
+    <circle cx="580" cy="31" r="4.5" fill="none" stroke="#e6e6e6" stroke-width="1.2"/>
+    <rect x="594" y="27.5" width="16" height="7.5" rx="2" fill="none" stroke="#e6e6e6" stroke-width="1.2"/>
+    <rect x="596" y="29.5" width="10" height="3.5" rx="1" fill="#e6e6e6"/>
+
+    <!-- The island: a rounded rect pushed above the screen edge so only the bottom corners show -->
+    <rect fill="#000" x="305" y="12" width="110" height="30" rx="8">
+      <animate attributeName="x" dur="10s" repeatCount="indefinite"
+        keyTimes="0;0.15;0.2;0.4;0.45;0.75;0.8;0.95;1"
+        values="305;305;245;245;180;180;245;245;305"
+        calcMode="spline" keySplines="0 0 1 1;0.2 0.9 0.3 1;0 0 1 1;0.2 0.9 0.3 1;0 0 1 1;0.4 0 0.2 1;0 0 1 1;0.4 0 0.2 1"/>
+      <animate attributeName="width" dur="10s" repeatCount="indefinite"
+        keyTimes="0;0.15;0.2;0.4;0.45;0.75;0.8;0.95;1"
+        values="110;110;230;230;360;360;230;230;110"
+        calcMode="spline" keySplines="0 0 1 1;0.2 0.9 0.3 1;0 0 1 1;0.2 0.9 0.3 1;0 0 1 1;0.4 0 0.2 1;0 0 1 1;0.4 0 0.2 1"/>
+      <animate attributeName="y" dur="10s" repeatCount="indefinite"
+        keyTimes="0;0.15;0.2;0.4;0.45;0.75;0.8;0.95;1"
+        values="12;12;9;9;-2;-2;9;9;12"
+        calcMode="spline" keySplines="0 0 1 1;0.2 0.9 0.3 1;0 0 1 1;0.2 0.9 0.3 1;0 0 1 1;0.4 0 0.2 1;0 0 1 1;0.4 0 0.2 1"/>
+      <animate attributeName="height" dur="10s" repeatCount="indefinite"
+        keyTimes="0;0.15;0.2;0.4;0.45;0.75;0.8;0.95;1"
+        values="30;30;33;33;152;152;33;33;30"
+        calcMode="spline" keySplines="0 0 1 1;0.2 0.9 0.3 1;0 0 1 1;0.2 0.9 0.3 1;0 0 1 1;0.4 0 0.2 1;0 0 1 1;0.4 0 0.2 1"/>
+      <animate attributeName="rx" dur="10s" repeatCount="indefinite"
+        keyTimes="0;0.15;0.2;0.4;0.45;0.75;0.8;0.95;1"
+        values="8;8;11;11;22;22;11;11;8"/>
+    </rect>
+
+    <!-- Peek: album art + equalizer in the wings -->
+    <g opacity="0">
+      <animate attributeName="opacity" dur="10s" repeatCount="indefinite"
+        keyTimes="0;0.2;0.22;0.4;0.41;0.79;0.81;0.94;0.95;1"
+        values="0;0;1;1;0;0;1;1;0;0"/>
+      <rect x="257" y="24" width="14" height="14" rx="3.5" fill="url(#art)"/>
+      <g fill="#fff">
+        <rect x="446" y="26" width="3" height="10" rx="1.5">
+          <animate attributeName="height" dur="0.8s" repeatCount="indefinite" values="4;12;4"/>
+          <animate attributeName="y" dur="0.8s" repeatCount="indefinite" values="29;25;29"/>
+        </rect>
+        <rect x="452" y="26" width="3" height="10" rx="1.5">
+          <animate attributeName="height" dur="0.6s" repeatCount="indefinite" values="10;4;10"/>
+          <animate attributeName="y" dur="0.6s" repeatCount="indefinite" values="26;29;26"/>
+        </rect>
+        <rect x="458" y="26" width="3" height="10" rx="1.5">
+          <animate attributeName="height" dur="1s" repeatCount="indefinite" values="6;12;6"/>
+          <animate attributeName="y" dur="1s" repeatCount="indefinite" values="28;25;28"/>
+        </rect>
+        <rect x="464" y="26" width="3" height="10" rx="1.5">
+          <animate attributeName="height" dur="0.7s" repeatCount="indefinite" values="12;5;12"/>
+          <animate attributeName="y" dur="0.7s" repeatCount="indefinite" values="25;28.5;25"/>
+        </rect>
+      </g>
+    </g>
+
+    <!-- Expanded: now playing card -->
+    <g opacity="0" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif">
+      <animate attributeName="opacity" dur="10s" repeatCount="indefinite"
+        keyTimes="0;0.47;0.5;0.72;0.74;1"
+        values="0;0;1;1;0;0"/>
+      <!-- tabs -->
+      <rect x="198" y="27" width="16" height="7" rx="3.5" fill="#fff"/>
+      <rect x="218" y="27" width="11" height="7" rx="3.5" fill="#fff" fill-opacity="0.25"/>
+      <rect x="233" y="27" width="11" height="7" rx="3.5" fill="#fff" fill-opacity="0.25"/>
+      <!-- artwork -->
+      <rect x="200" y="56" width="74" height="74" rx="11" fill="url(#art)"/>
+      <circle cx="220" cy="76" r="7" fill="#fff"/>
+      <!-- titles -->
+      <text x="290" y="72" font-size="14" font-weight="700" fill="#fff">Midnight Drive</text>
+      <text x="290" y="89" font-size="11" fill="#8c8c8c">Monochrome</text>
+      <!-- equalizer -->
+      <g fill="#fff">
+        <rect x="503" y="62" width="3" height="10" rx="1.5">
+          <animate attributeName="height" dur="0.8s" repeatCount="indefinite" values="4;12;4"/>
+        </rect>
+        <rect x="509" y="62" width="3" height="10" rx="1.5">
+          <animate attributeName="height" dur="0.6s" repeatCount="indefinite" values="11;4;11"/>
+        </rect>
+        <rect x="515" y="62" width="3" height="10" rx="1.5">
+          <animate attributeName="height" dur="1s" repeatCount="indefinite" values="6;12;6"/>
+        </rect>
+      </g>
+      <!-- progress -->
+      <rect x="290" y="101" width="228" height="4" rx="2" fill="#fff" fill-opacity="0.18"/>
+      <rect x="290" y="101" width="70" height="4" rx="2" fill="#fff">
+        <animate attributeName="width" dur="10s" repeatCount="indefinite"
+          keyTimes="0;0.47;0.74;1" values="70;70;140;140"/>
+      </rect>
+      <!-- controls -->
+      <g fill="#fff">
+        <path d="M368 113h2.5v11H368zM371.5 118.5l8 5.5v-11z"/>
+        <path d="M398 111h4.5v15H398zM405.5 111h4.5v15h-4.5z"/>
+        <path d="M437.5 113h2.5v11h-2.5zM428 124l8-5.5-8-5.5z"/>
+      </g>
+    </g>
+
+    <!-- Cursor -->
+    <g>
+      <animateTransform attributeName="transform" type="translate" dur="10s" repeatCount="indefinite"
+        keyTimes="0;0.05;0.15;0.44;0.46;0.74;0.84;1"
+        values="560 230;560 230;362 24;362 24;362 24;362 24;520 220;560 230"
+        calcMode="spline" keySplines="0 0 1 1;0.6 0 0.3 1;0 0 1 1;0 0 1 1;0 0 1 1;0.6 0 0.3 1;0.6 0 0.3 1"/>
+      <path d="M0 0l11 6.3-4.9 1.1L8.6 13.6l-2.1.9L4 8.7 0 12.6z" fill="#fff" stroke="#000" stroke-width="1.1" stroke-linejoin="round"/>
+      <!-- click ripple -->
+      <circle cx="2" cy="2" r="10" fill="none" stroke="#fff" stroke-width="1.5" opacity="0">
+        <animate attributeName="opacity" dur="10s" repeatCount="indefinite"
+          keyTimes="0;0.44;0.45;0.5;1" values="0;0;0.9;0;0"/>
+        <animate attributeName="r" dur="10s" repeatCount="indefinite"
+          keyTimes="0;0.44;0.5;1" values="4;4;18;18"/>
+      </circle>
+    </g>
+  </g>
+
+  <!-- Base -->
+  <rect x="8" y="318" width="704" height="12" rx="6" fill="url(#base)"/>
+  <rect x="320" y="318" width="80" height="5" rx="2.5" fill="#111"/>
+</svg>

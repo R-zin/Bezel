@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 264 56" width="264" height="56" role="img" aria-label="Download Bezel for macOS">
+  <rect x="0.5" y="0.5" width="263" height="55" rx="27.5" fill="#ffffff" stroke="#d0d0d0"/>
+  <g fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M40 18v14m0 0-5.5-5.5M40 32l5.5-5.5M31 38h18"/>
+  </g>
+  <text x="60" y="34" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="700" fill="#000">Download for macOS</text>
+</svg>

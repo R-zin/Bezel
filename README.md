@@ -1,74 +1,218 @@
-# Bezel
+<p align="center">
+  <img src="site/assets/logo.svg" width="96" height="96" alt="Bezel logo">
+</p>
 
-A native macOS menu-bar utility that turns the MacBook notch into an interactive "Dynamic Island".
+<h1 align="center">Bezel</h1>
 
-- **Idle**: pure black, same size as the hardware notch (on displays without a notch, a 180×32 pt pill at the top center).
-- **Peek**: hovering or a live activity widens the island into two "wings" beside the notch. In priority order it shows: the volume/brightness level while you scroll, a pill notification (charging, focus phase done), a meeting starting within 5 minutes, music (art + equalizer), the focus ring, and orange/green mic/camera dots (click to mute the mic).
-- **Expanded**: click the island, or drag files toward it, to open a 380 pt wide panel that reaches 160 pt below the notch, with six tabs (three in each wing):
-  - **Now Playing**: Apple Music / Spotify track info, artwork, play/pause, previous/next and a progress bar you can drag to seek.
-  - **Shelf**: drop files to hold them, drag them back out, AirDrop or share them. Context-aware quick actions appear for what's on the shelf: **Text** (OCR images with Vision and copy the text), **Zip** (compress everything into one `.zip` that replaces the shelf items) and **PDF** (combine images and text/RTF/HTML files into one paginated PDF).
-  - **Clipboard**: the last 8 things you copied (text, links, files, hex colors with swatches, images). Click a card to copy it again or drag it into any app. Items marked concealed by password managers are never recorded.
-  - **Up Next**: meetings in the next hour from your calendars, with a live countdown and a **Join** button for Zoom, Google Meet, Teams and Webex links.
-  - **System**: mic/camera status with a Mute Mic toggle, volume and brightness sliders, live CPU and network sparklines, and battery.
-  - **Focus**: a Pomodoro timer (25 min focus / 5 min break, auto-advancing) with a progress ring.
-- **Scroll shortcuts** over the island: scroll up/down to change the output volume; hold ⌥ to change the built-in display's brightness (on displays without a controllable backlight, ⌥-scroll scrubs the current track instead). Horizontal scrolling still moves the shelf and clipboard carousels.
+<p align="center">
+  <b>Your notch, finally useful.</b><br>
+  A native Dynamic Island for the MacBook notch: music, files, meetings and focus, right where your eyes already are.
+</p>
 
-Requires macOS 14+, Swift 5.9+.
+<p align="center">
+  <a href="https://github.com/R-zin/Bezel/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/R-zin/Bezel?style=flat-square&color=000000&labelColor=000000&logo=github&logoColor=white"></a>
+  <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-000000?style=flat-square&logo=apple&logoColor=white">
+  <img alt="Swift 5.9+" src="https://img.shields.io/badge/Swift-5.9%2B-000000?style=flat-square&logo=swift&logoColor=white">
+  <img alt="Apple silicon" src="https://img.shields.io/badge/Apple%20silicon-native-000000?style=flat-square">
+  <img alt="19 MB memory" src="https://img.shields.io/badge/memory-19%20MB-000000?style=flat-square">
+  <img alt="Under 1% CPU" src="https://img.shields.io/badge/CPU-%3C1%25-000000?style=flat-square">
+</p>
 
-## Install
+<p align="center">
+  <a href="https://github.com/R-zin/Bezel/releases/latest/download/Bezel.dmg">
+    <img src="docs/assets/download-button.svg" width="264" height="56" alt="Download Bezel for macOS">
+  </a>
+</p>
 
-1. Download `Bezel.dmg` from the [latest release](https://github.com/R-zin/Bezel/releases/latest), open it and drag **Bezel** onto **Applications**.
-2. Launch Bezel. It isn't notarized, so macOS may block it the first time: open *System Settings › Privacy & Security* and click **Open Anyway**.
-3. The first time it runs from Applications, Bezel asks whether to **start at login**. Change your answer any time with **Launch at Login** in the menu-bar capsule menu. Copies run from the disk image or a build folder never ask.
+<p align="center">
+  <img src="docs/assets/hero.svg" width="720" alt="Animation of the Bezel island peeking and expanding from the MacBook notch">
+</p>
 
-## Build & run (Command Line Tools or Xcode)
+<p align="center">
+  <a href="#-features">Features</a> ·
+  <a href="#-install">Install</a> ·
+  <a href="#-build-from-source">Build</a> ·
+  <a href="#-how-it-works">How it works</a> ·
+  <a href="#-faq">FAQ</a>
+</p>
+
+---
+
+## ✨ Features
+
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <h3>🎵 Now Playing</h3>
+      Track, artwork and a live equalizer from <b>Apple Music</b> or <b>Spotify</b>. Play, pause, skip and scrub without leaving your app.
+    </td>
+    <td width="33%" valign="top">
+      <h3>🗂️ File Shelf</h3>
+      Drag files onto the notch, then drag them out, <b>AirDrop</b> or share them. Quick actions copy text from images (<b>OCR</b>), <b>zip</b> everything or make a <b>PDF</b>.
+    </td>
+    <td width="33%" valign="top">
+      <h3>📋 Clipboard</h3>
+      The last 8 things you copied: text, links, files, hex colors and images. Items marked concealed by password managers are never recorded.
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <h3>📅 Up Next</h3>
+      Meetings in the next hour with a live countdown and one-click <b>Join</b> for Zoom, Google Meet, Teams and Webex.
+    </td>
+    <td width="33%" valign="top">
+      <h3>🎛️ System</h3>
+      Mic and camera status with <b>Mute Mic</b>, volume and brightness, CPU and network sparklines, and battery.
+    </td>
+    <td width="33%" valign="top">
+      <h3>🍅 Focus</h3>
+      A <b>Pomodoro</b> timer (25 min focus, 5 min break, auto-advancing) with a progress ring.
+    </td>
+  </tr>
+</table>
+
+**Scroll shortcuts:** scroll over the island to change the volume; hold ⌥ for the built-in display's brightness (without a controllable backlight, ⌥-scroll scrubs the track).
+
+### Three states, one spring
+
+| State | When | What you see |
+| :-- | :-- | :-- |
+| **Idle** | Nothing happening | Pure `#000000`, exactly the size of the hardware notch, so it's invisible |
+| **Peek** | Hover, scroll, music, focus timer, a meeting within 5 minutes, mic/camera in use, charger plugged in | The island widens into "wings" showing art, countdowns, levels or indicators. Click to open the matching tab |
+| **Expanded** | Click, or drag files toward the notch | A 380 pt panel with six tabs: Now Playing, Shelf, Clipboard, Up Next, System and Focus |
+
+Every resize uses the same spring (`response: 0.35, dampingFraction: 0.78`).
+
+### Built to stay out of your way
+
+- 🫥 **Never steals focus.** The island is a non-activating panel, so clicking it keeps your current app in front.
+- 🖱️ **Clicks pass through.** Menu-bar items beside the notch stay clickable; only the black shape takes the mouse.
+- 🪟 **Every Space.** Works across desktops and full-screen apps.
+- 🖥️ **No notch? No problem.** External displays get a tidy 180 × 32 pt pill instead.
+- 🚀 **Starts with your Mac.** Asks once whether to launch at login; change it any time from the menu bar.
+
+## 📦 Install
+
+1. **[Download `Bezel.dmg`](https://github.com/R-zin/Bezel/releases/latest/download/Bezel.dmg)**, open it and drag **Bezel** onto **Applications**.
+2. Launch Bezel from Applications.
+3. Choose whether Bezel should **start at login**, then look for the capsule icon in the menu bar.
+
+<details>
+<summary><b>macOS says it can't open Bezel?</b></summary>
+<br>
+
+Bezel isn't notarized yet, so Gatekeeper blocks it the first time. Open **System Settings › Privacy & Security**, scroll to the message about Bezel and click **Open Anyway**. You only need to do this once.
+</details>
+
+<details>
+<summary><b>Turning off launch at login</b></summary>
+<br>
+
+Click the capsule icon in the menu bar and untick **Launch at Login**. Bezel only asks once. Copies run from the disk image or a build folder never ask.
+</details>
+
+## 🔐 Permissions
+
+| Permission | Why | When it's asked |
+| :-- | :-- | :-- |
+| **Automation** (Music, Spotify) | Read what's playing and send play/pause/skip/seek | The first time a player is running |
+| **Login item** | Start Bezel when you log in | Asked once on first launch from Applications |
+| **Calendars** (optional) | Show your next meeting | When you click **Allow Calendar Access** |
+| ~~Microphone, camera~~ | *Not needed*: Bezel only reads whether another app is using them and toggles input mute | Never |
+| ~~Accessibility~~ | *Not needed*: Bezel only watches mouse movement and clicks, never keystrokes | Never |
+
+Bezel only talks to players that are **already running**, so it never launches Music or Spotify by itself.
+
+## ⚡ Performance
+
+Measured on an Apple-silicon MacBook with Spotify open, two-minute benchmark:
+
+| Metric | Value |
+| :-- | --: |
+| Memory (steady state) | **19 MB** |
+| CPU while running | **~0.9 %** |
+| Memory growth over time | **0 MB** |
+| Leaks | **0** |
+| App size | **< 1 MB** (DMG: 248 KB) |
+
+<details>
+<summary><b>How it stays this light</b></summary>
+<br>
+
+- Music and Spotify are read through **ScriptingBridge** instead of compiling AppleScript every poll. That avoids an XProtect scan per call and ~13 MB of resident scan rules.
+- Track metadata is cached per track; a poll reads only state, track ID and position.
+- Player **notifications** drive instant updates; the fallback poll runs every 5 s and the progress bar interpolates in between.
+- The battery monitor is event-driven via IOKit, with no polling.
+</details>
+
+## 🛠 Build from source
+
+Works with just the **Command Line Tools** (no Xcode needed):
 
 ```bash
-./scripts/build-app.sh          # release build → build/Bezel.app (ad-hoc signed)
+git clone https://github.com/R-zin/Bezel.git && cd Bezel
+
+./scripts/build-app.sh      # release build → build/Bezel.app (ad-hoc signed)
 open build/Bezel.app
 
-./scripts/make-dmg.sh           # build/Bezel.dmg: Bezel.app + Applications shortcut, compressed
+./scripts/make-dmg.sh       # build/Bezel.dmg: app + Applications shortcut
 ```
 
-To publish a release, attach `build/Bezel.dmg` to a GitHub release. The website's download button points at `releases/latest/download/Bezel.dmg`.
+To publish a release, attach `build/Bezel.dmg` to a GitHub release (the website and the button above link to `releases/latest/download/Bezel.dmg`).
 
-`swift build` alone compiles the binary. The script also wraps it into a proper `.app` bundle using `Resources/Info.plist` and signs it with `Resources/Bezel.entitlements`. Use the status-bar capsule icon to open the island or shelf, clear the shelf, or quit.
+<details>
+<summary><b>Setting it up as an Xcode project</b></summary>
+<br>
 
-## Permissions
-
-- **Automation (Apple Events)**: the first time Bezel reads Music or Spotify, macOS asks for permission. Allow it, or enable it later under *System Settings › Privacy & Security › Automation › Bezel*. Bezel only queries players that are already running, so it never launches them. Ad-hoc signed rebuilds may ask again.
-- **Calendars** (optional): only requested when you click **Allow Calendar Access** in the Up Next tab. If you decline, the tab offers a shortcut to *Privacy & Security › Calendars*.
-- **No microphone or camera permission** is needed: Bezel only reads whether *another* app is using them and changes the input mute, it never records.
-- No Accessibility permission is needed: Bezel only watches mouse movement and clicks, never keystrokes.
-
-## Setting it up as an Xcode project
-
-1. *File › New › Project › macOS › App* (Interface: SwiftUI, Language: Swift). Delete the generated `App`/`ContentView` files.
-2. Add every file in `Sources/Bezel/` to the target. `AppDelegate.swift` contains the `@main` entry point.
-3. **Info** tab (or `Info.plist`):
-   - `Application is agent (UIElement)` → `YES` (`LSUIElement`), so there's no Dock icon.
+1. *File › New › Project › macOS › App* (SwiftUI, Swift). Delete the generated `App`/`ContentView` files.
+2. Add every file in `Sources/Bezel/` to the target. `AppDelegate.swift` holds the `@main` entry point.
+3. **Info** tab:
+   - `Application is agent (UIElement)` → `YES` (`LSUIElement`): no Dock icon.
    - `Privacy - AppleEvents Sending Usage Description` (`NSAppleEventsUsageDescription`) → e.g. *"Bezel controls Apple Music and Spotify to show what's playing."*
    - `Privacy - Calendars Full Access Usage Description` (`NSCalendarsFullAccessUsageDescription`) and `Privacy - Calendars Usage Description` (`NSCalendarsUsageDescription`) → e.g. *"Bezel shows your next meeting with a one-click Join button."*
 4. **Signing & Capabilities**:
-   - **Remove App Sandbox**. Sending Apple Events to other apps and watching global mouse events don't work inside the sandbox (or set `com.apple.security.app-sandbox` to `NO`, as in `Resources/Bezel.entitlements`).
+   - **Remove App Sandbox.** Apple Events to other apps and global mouse monitoring don't work inside it (`com.apple.security.app-sandbox` = `NO`, as in `Resources/Bezel.entitlements`).
    - **Hardened Runtime** → tick **Apple Events** (`com.apple.security.automation.apple-events`) and **Calendar** (`com.apple.security.personal-information.calendars`).
-5. **Build Settings**: Deployment target macOS 14.0.
+5. **Build Settings**: deployment target macOS 14.0.
+</details>
 
-## Tests
+<details>
+<summary><b>Why <code>@State</code> looks different in a couple of views</b></summary>
+<br>
+
+Recent SDKs implement `@State` as a macro whose compiler plugin ships only with Xcode. To keep the package buildable with the Command Line Tools alone, the two views that need local state declare explicit `State<…>` storage instead.
+</details>
+
+## 🧪 Tests
 
 ```bash
 swift test
 ```
 
-Swift Testing suites cover meeting-link parsing and countdowns, hex-color parsing, the Pomodoro state machine, and the drop actions end to end (real Vision OCR on a rendered image, a real `zip` of files and folders, and multi-page PDF generation). The first OCR run on a machine can take a while as Vision loads its model.
+With only the Command Line Tools installed, add `-Xswiftc -plugin-path -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing`.
 
-## Website
+## 🧭 How it works
 
-The launch site is a static page in `site/` (HTML, CSS and vanilla JS, no build step). Preview it with `open site/index.html`.
+```mermaid
+flowchart LR
+    AD["AppDelegate<br/>status item · event monitors"] --> P["NotchPanel<br/>borderless · non-activating"]
+    P --> HV["NotchHostingView<br/>hit-test · hover · drop"]
+    HV --> CV["NotchContainerView<br/>SwiftUI island"]
+    G["NotchGeometry<br/>notch size · frames"] --> VM
+    VM["NotchViewModel<br/>idle · peek · expanded"] --> CV
+    VM --> M["MediaController<br/>ScriptingBridge"]
+    VM --> S["ShelfStore<br/>QuickLook · AirDrop"]
+    VM --> B["BatteryMonitor<br/>IOKit"]
+    VM --> T["FocusTimer"]
+    VM --> C["Clipboard · Calendar · Privacy<br/>System controls · Drop actions"]
+    L["LaunchAtLogin<br/>SMAppService"] -.-> AD
+```
 
-**Deploy on Vercel:** import this repository at [vercel.com/new](https://vercel.com/new) and keep the defaults. The root `vercel.json` tells Vercel to skip install/build and serve `site/`, with security and caching headers. Every push to `main` then redeploys automatically.
+**Click-through:** the panel is a fixed, transparent window big enough for the expanded island. A pointer monitor sets `ignoresMouseEvents = false` only while the cursor is over the island's current shape, and `hitTest` rejects everything outside it.
 
-## Architecture
+<details>
+<summary><b>File-by-file</b></summary>
+<br>
 
 | File | Responsibility |
 | --- | --- |
@@ -87,7 +231,47 @@ The launch site is a static page in `site/` (HTML, CSS and vanilla JS, no build 
 | `DropActionsModule.swift` | Context-aware shelf actions: Vision OCR, `/usr/bin/zip`, PDFKit + TextKit pagination |
 | `SystemControlModule.swift` | CoreAudio output volume, DisplayServices brightness, `host_statistics` CPU and `getifaddrs` network sampling (only while the System tab is visible), sparklines |
 | `FocusTimerModule.swift` | Pomodoro state machine and ring views |
+</details>
 
-**Click-through:** the panel is a fixed, transparent window big enough for the expanded island. A pointer monitor sets `ignoresMouseEvents` to `false` only while the cursor is over the island's current shape, and `hitTest` rejects points outside it. Menu-bar items next to the notch therefore stay clickable.
+## 🌐 Website
 
-**`@State` note:** recent SDKs implement `@State` as a macro whose compiler plugin ships only with Xcode. To keep the package buildable with the Command Line Tools alone, the two views that need local state declare explicit `State<…>` storage instead.
+The launch site lives in [`site/`](site/): static HTML, CSS and vanilla JS with no build step. Preview it with `open site/index.html`.
+
+**Deploy on Vercel:** import this repository at [vercel.com/new](https://vercel.com/new) and keep the defaults. The root `vercel.json` skips install/build, serves `site/`, and adds security and caching headers. Every push to `main` redeploys.
+
+## ❓ FAQ
+
+<details>
+<summary><b>Does it work on Macs without a notch?</b></summary>
+<br>
+
+Yes. On external displays and notch-less Macs, Bezel shows a small 180 × 32 pt pill at the top center of the screen that behaves exactly like the island.
+</details>
+
+<details>
+<summary><b>Will it launch Music or Spotify on its own?</b></summary>
+<br>
+
+No. Bezel checks which players are already running before talking to them.
+</details>
+
+<details>
+<summary><b>Can I still click menu-bar items next to the notch?</b></summary>
+<br>
+
+Yes. Only the visible black island accepts clicks; everything around it passes straight through to the menu bar.
+</details>
+
+<details>
+<summary><b>How do I quit it?</b></summary>
+<br>
+
+Click the capsule icon in the menu bar and choose **Quit Bezel** (⌘Q while the menu is open).
+</details>
+
+---
+
+<p align="center">
+  <img src="site/assets/logo.svg" width="28" height="28" alt=""><br>
+  <sub>Made for the notch. Not affiliated with Apple. MacBook is a trademark of Apple Inc.</sub>
+</p>
