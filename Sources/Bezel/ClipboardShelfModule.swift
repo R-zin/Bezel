@@ -21,7 +21,7 @@ struct ClipItem: Identifiable {
         switch kind {
         case .text(let text): return "t:" + text
         case .url(let url): return "u:" + url.absoluteString
-        case .color(let hex, _): return "c:" + hex
+        case .color(let hex, _): return "c:" + hex.uppercased()
         case .image: return nil
         }
     }
@@ -76,7 +76,7 @@ final class ClipboardStore: ObservableObject {
     ]
 
     private static let hexColor = try? NSRegularExpression(
-        pattern: "^#?([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$",
+        pattern: "^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$",
         options: [.caseInsensitive]
     )
 
@@ -148,21 +148,30 @@ final class ClipboardStore: ObservableObject {
             return .url(url)
         }
 
-        let string = pasteboard.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let string = pasteboard.string(forType: .string)
+        let isBlank = string?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true
         let hasImage = types.contains(.png) || types.contains(.tiff)
-        if hasImage, string?.isEmpty ?? true, let image = NSImage(pasteboard: pasteboard) {
+        if hasImage, isBlank, let image = NSImage(pasteboard: pasteboard) {
             return .image(image)
         }
 
-        guard let string, !string.isEmpty else { return nil }
-        let range = NSRange(string.startIndex..., in: string)
-        if let regex = Self.hexColor, regex.firstMatch(in: string, range: range) != nil,
-           let color = Self.color(fromHex: string) {
-            let normalized = string.hasPrefix("#") ? string.uppercased() : "#" + string.uppercased()
-            return .color(hex: normalized, color: color)
+        return string.flatMap(Self.classify)
+    }
+
+    /// Sorts copied text into a color, link or plain text. Surrounding whitespace is ignored
+    /// for detection, but plain text is kept exactly as copied.
+    static func classify(_ string: String) -> ClipItem.Kind? {
+        let trimmed = string.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+
+        // The "#" is required: without it, one-time codes such as 123456 would become colors.
+        let range = NSRange(trimmed.startIndex..., in: trimmed)
+        if let regex = hexColor, regex.firstMatch(in: trimmed, range: range) != nil,
+           let color = color(fromHex: trimmed) {
+            return .color(hex: trimmed, color: color)
         }
-        if !string.contains(where: \.isWhitespace),
-           let url = URL(string: string),
+        if !trimmed.contains(where: \.isWhitespace),
+           let url = URL(string: trimmed),
            let scheme = url.scheme?.lowercased(),
            ["http", "https", "mailto", "ftp"].contains(scheme) {
             return .url(url)

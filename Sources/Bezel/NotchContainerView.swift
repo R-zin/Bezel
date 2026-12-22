@@ -68,9 +68,11 @@ struct NotchContainerView: View {
         ZStack(alignment: .top) {
             shape
                 .fill(Color.black)
-                .onTapGesture {
-                    if viewModel.state != .expanded {
-                        viewModel.expand()
+                .onTapGesture { location in
+                    switch viewModel.state {
+                    case .peek: viewModel.expandFromPeek(trailing: location.x > size.width / 2)
+                    case .idle: viewModel.expand()
+                    case .expanded: break
                     }
                 }
 

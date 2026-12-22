@@ -205,6 +205,45 @@ final class NotchViewModel: ObservableObject {
         recompute()
     }
 
+    /// Opens the tab behind whatever the peek is showing. `trailing` says which wing was
+    /// clicked, since music (left) and the focus timer (right) can share the peek.
+    func expandFromPeek(trailing: Bool) {
+        expand(tab: Self.peekTab(
+            trailing: trailing,
+            hud: levelHUD,
+            pill: pill,
+            hasMeeting: calendar.imminentMeeting != nil,
+            hasTrack: media.track != nil,
+            focusActive: focus.isActive,
+            privacyActive: privacy.isActive
+        ))
+    }
+
+    /// Mirrors the priority order of `PeekView`. `nil` keeps the last-used tab.
+    static func peekTab(
+        trailing: Bool,
+        hud: LevelHUD?,
+        pill: PillNotification?,
+        hasMeeting: Bool,
+        hasTrack: Bool,
+        focusActive: Bool,
+        privacyActive: Bool
+    ) -> NotchTab? {
+        if let hud {
+            if case .scrub = hud.kind { return .media }
+            return .system
+        }
+        switch pill {
+        case .charging: return .system
+        case .phaseComplete: return .focus
+        case nil: break
+        }
+        if hasMeeting { return .calendar }
+        if focusActive && (trailing || !hasTrack) { return .focus }
+        if hasTrack { return .media }
+        return privacyActive ? .system : nil
+    }
+
     func toggleExpanded() {
         if state == .expanded {
             collapse()

@@ -56,7 +56,7 @@ final class DropActionRunner: ObservableObject {
     @Published private(set) var running: DropAction?
 
     /// Generated files live here: the system temporary directory, cleaned by macOS.
-    static var outputDirectory: URL {
+    nonisolated static var outputDirectory: URL {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("Bezel", isDirectory: true)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         return directory
@@ -79,21 +79,21 @@ final class DropActionRunner: ObservableObject {
         return actions
     }
 
-    static func isImage(_ url: URL) -> Bool {
+    nonisolated static func isImage(_ url: URL) -> Bool {
         contentType(of: url)?.conforms(to: .image) ?? false
     }
 
-    static func isDirectory(_ url: URL) -> Bool {
+    nonisolated static func isDirectory(_ url: URL) -> Bool {
         (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory ?? false
     }
 
-    static func isConvertibleText(_ url: URL) -> Bool {
+    nonisolated static func isConvertibleText(_ url: URL) -> Bool {
         guard let type = contentType(of: url), !type.conforms(to: .pdf) else { return false }
         return type.conforms(to: .plainText) || type.conforms(to: .rtf) || type.conforms(to: .rtfd)
             || type.conforms(to: .html) || type.conforms(to: .sourceCode)
     }
 
-    private static func contentType(of url: URL) -> UTType? {
+    nonisolated private static func contentType(of url: URL) -> UTType? {
         (try? url.resourceValues(forKeys: [.contentTypeKey]))?.contentType
             ?? UTType(filenameExtension: url.pathExtension)
     }
@@ -124,7 +124,7 @@ final class DropActionRunner: ObservableObject {
                     withAnimation(NotchViewModel.spring) { shelf.replaceAll(with: [archive]) }
                     toast("Zipped \(urls.count) item\(urls.count == 1 ? "" : "s") · ready to share")
                 case .convertToPDF:
-                    let pdf = try Self.makePDF(from: urls)
+                    let pdf = try await Self.makePDF(from: urls)
                     withAnimation(NotchViewModel.spring) { shelf.add([pdf.url]) }
                     toast("Created PDF · \(pdf.pages) page\(pdf.pages == 1 ? "" : "s")")
                 }
@@ -203,14 +203,46 @@ final class DropActionRunner: ObservableObject {
     // MARK: PDF (PDFKit)
 
     /// Combines images (one page each) and text/RTF/HTML files (paginated) into one PDF.
-    static func makePDF(from urls: [URL]) throws -> (url: URL, pages: Int) {
+    /// Runs off the main actor so large files don't freeze the island.
+    nonisolated static func makePDF(from urls: [URL]) async throws -> (url: URL, pages: Int) {
+        // HTML import goes through WebKit, which is only safe on the main thread.
+        let preloaded = await loadHTML(in: urls)
+        return try await Task.detached(priority: .userInitiated) {
+            try writePDF(from: urls, html: preloaded.texts)
+        }.value
+    }
+
+    /// Built on the main actor, then only read by the single background task that draws it.
+    private struct PreloadedText: @unchecked Sendable {
+        let texts: [URL: NSAttributedString]
+    }
+
+    private static func loadHTML(in urls: [URL]) -> PreloadedText {
+        var texts: [URL: NSAttributedString] = [:]
+        for url in urls where contentType(of: url)?.conforms(to: .html) == true {
+            texts[url] = attributedText(at: url)
+        }
+        return PreloadedText(texts: texts)
+    }
+
+    private nonisolated static func attributedText(at url: URL) -> NSAttributedString? {
+        try? NSAttributedString(url: url, options: [:], documentAttributes: nil)
+    }
+
+    private nonisolated static func writePDF(
+        from urls: [URL], html: [URL: NSAttributedString]
+    ) throws -> (url: URL, pages: Int) {
         let document = PDFDocument()
         for url in urls {
             if isImage(url) {
                 if let image = NSImage(contentsOf: url), let page = PDFPage(image: image) {
                     document.insert(page, at: document.pageCount)
                 }
-            } else if isConvertibleText(url), let pages = textPDF(from: url) {
+            } else if isConvertibleText(url) {
+                let isHTML = contentType(of: url)?.conforms(to: .html) == true
+                guard let text = isHTML ? html[url] : attributedText(at: url),
+                      let pages = textPDF(from: text)
+                else { continue }
                 for index in 0..<pages.pageCount {
                     if let page = pages.page(at: index) {
                         document.insert(page, at: document.pageCount)
@@ -227,16 +259,14 @@ final class DropActionRunner: ObservableObject {
     }
 
     /// US Letter with 0.75" margins.
-    private static let pageSize = CGSize(width: 612, height: 792)
-    private static let pageMargin: CGFloat = 54
-    private static let maximumTextPages = 500
+    nonisolated private static let pageSize = CGSize(width: 612, height: 792)
+    nonisolated private static let pageMargin: CGFloat = 54
+    nonisolated private static let maximumTextPages = 500
 
     /// Paginates a text/RTF/HTML file: TextKit flows the text through page-sized containers
     /// and each container is drawn onto its own PDF page.
-    private static func textPDF(from url: URL) -> PDFDocument? {
-        guard let text = try? NSAttributedString(url: url, options: [:], documentAttributes: nil),
-              text.length > 0
-        else { return nil }
+    private nonisolated static func textPDF(from text: NSAttributedString) -> PDFDocument? {
+        guard text.length > 0 else { return nil }
 
         let storage = NSTextStorage(attributedString: text)
         storage.enumerateAttribute(.foregroundColor, in: NSRange(location: 0, length: storage.length)) { value, range, _ in
@@ -284,7 +314,7 @@ final class DropActionRunner: ObservableObject {
         return PDFDocument(data: data as Data)
     }
 
-    private static func timestamp() -> String {
+    nonisolated private static func timestamp() -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyyMMdd-HHmmss"

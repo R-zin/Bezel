@@ -19,7 +19,7 @@ Requires macOS 14+, Swift 5.9+.
 
 1. Download `Bezel.dmg` from the [latest release](https://github.com/R-zin/Bezel/releases/latest), open it and drag **Bezel** onto **Applications**.
 2. Launch Bezel. It isn't notarized, so macOS may block it the first time: open *System Settings › Privacy & Security* and click **Open Anyway**.
-3. Bezel registers itself to **start at login** the first time it runs from Applications. Turn that off (or back on) with **Launch at Login** in the menu-bar capsule menu; Bezel remembers if you switch it off. Copies run from the disk image or a build folder never register themselves.
+3. The first time it runs from Applications, Bezel asks whether to **start at login**. Change your answer any time with **Launch at Login** in the menu-bar capsule menu. Copies run from the disk image or a build folder never ask.
 
 ## Build & run (Command Line Tools or Xcode)
 
@@ -72,7 +72,7 @@ The launch site is a static page in `site/` (HTML, CSS and vanilla JS, no build 
 
 | File | Responsibility |
 | --- | --- |
-| `LaunchAtLogin.swift` | Registers/unregisters the `SMAppService` login item; auto-enables once installed in Applications |
+| `LaunchAtLogin.swift` | Registers/unregisters the `SMAppService` login item; asks once when installed in Applications |
 | `AppDelegate.swift` | Entry point, status item (incl. Launch at Login toggle), global/local `NSEvent` monitors (hover, outside click, file-drag detection), toggles click-through |
 | `NotchPanel.swift` | `NotchPanel` (borderless, non-activating, `.mainMenu + 3`, all Spaces) and `NotchHostingView` (hit-testing, `NSTrackingArea`, `NSDraggingDestination`) |
 | `NotchGeometry.swift` | Notch detection via `safeAreaInsets` + auxiliary top areas, fallback pill, per-state sizes and screen rects |

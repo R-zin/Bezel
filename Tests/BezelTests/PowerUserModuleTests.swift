@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import PDFKit
+import ServiceManagement
 import Testing
 @testable import Bezel
 
@@ -60,6 +61,67 @@ import Testing
     @Test func rejectsInvalidHex() {
         #expect(ClipboardStore.color(fromHex: "#12") == nil)
         #expect(ClipboardStore.color(fromHex: "zzzzzz") == nil)
+    }
+}
+
+@MainActor
+@Suite struct ClipboardClassificationTests {
+    @Test(arguments: ["123456", "404", "cafe", "deadbeef", "  indented line\n"])
+    func keepsCodesAndTextExactlyAsCopied(input: String) {
+        guard case .text(let text) = ClipboardStore.classify(input) else {
+            Issue.record("\(input) should stay plain text")
+            return
+        }
+        #expect(text == input)
+    }
+
+    @Test func detectsHashColorsWithoutRewritingThem() {
+        guard case .color(let hex, _) = ClipboardStore.classify("#1abc9c") else {
+            Issue.record("expected a color")
+            return
+        }
+        #expect(hex == "#1abc9c")
+    }
+}
+
+// MARK: - Peek clicks & first-run question
+
+@MainActor
+@Suite struct PeekTabTests {
+    private func tab(
+        trailing: Bool = false, pill: PillNotification? = nil, meeting: Bool = false,
+        track: Bool = false, focus: Bool = false, privacy: Bool = false
+    ) -> NotchTab? {
+        NotchViewModel.peekTab(
+            trailing: trailing, hud: nil, pill: pill, hasMeeting: meeting,
+            hasTrack: track, focusActive: focus, privacyActive: privacy
+        )
+    }
+
+    @Test func opensWhatThePeekShows() {
+        #expect(tab(meeting: true, track: true) == .calendar)
+        #expect(tab(focus: true) == .focus)
+        #expect(tab(track: true, focus: true) == .media)
+        #expect(tab(trailing: true, track: true, focus: true) == .focus)
+        #expect(tab(pill: .phaseComplete(.focus), meeting: true) == .focus)
+        #expect(tab(privacy: true) == .system)
+        #expect(tab() == nil)
+    }
+}
+
+@MainActor
+@Suite struct LaunchAtLoginTests {
+    @Test func asksOnlyOnceAndOnlyWhenUndecided() {
+        func ask(installed: Bool = true, status: SMAppService.Status = .notRegistered,
+                 asked: Bool = false, optedOut: Bool = false) -> Bool {
+            LaunchAtLogin.shouldAsk(isInstalled: installed, status: status, asked: asked, optedOut: optedOut)
+        }
+        #expect(ask())
+        #expect(!ask(installed: false))
+        #expect(!ask(status: .enabled))
+        #expect(!ask(status: .requiresApproval))
+        #expect(!ask(asked: true))
+        #expect(!ask(optedOut: true))
     }
 }
 
@@ -173,16 +235,30 @@ import Testing
         try? FileManager.default.removeItem(at: archive)
     }
 
-    @Test func convertsImagesAndTextToOnePDF() throws {
+    @Test func convertsImagesAndTextToOnePDF() async throws {
         let image = try writeImage(text: "Page", name: "page.png")
         let longText = (1...400).map { "Line \($0) of a long text file." }.joined(separator: "\n")
         let note = try writeText(longText, name: "notes.txt")
 
-        let result = try DropActionRunner.makePDF(from: [image, note])
+        let result = try await DropActionRunner.makePDF(from: [image, note])
         let pdf = try #require(PDFDocument(url: result.url))
         #expect(result.pages == pdf.pageCount)
         #expect(pdf.pageCount >= 3) // 1 image page + several paginated text pages
         #expect(pdf.page(at: pdf.pageCount - 1)?.string?.contains("Line 400") == true)
+        try? FileManager.default.removeItem(at: result.url)
+    }
+
+    @Test func convertsHTMLAndNonASCIIText() async throws {
+        let page = try writeText("<html><body><p>Web page body</p></body></html>", name: "page.html")
+        let markup = try writeText("<html><body>literal markup</body></html>", name: "markup.txt")
+        let accented = try writeText("Café déjà vu", name: "accents.txt")
+
+        let result = try await DropActionRunner.makePDF(from: [page, markup, accented])
+        let pdf = try #require(PDFDocument(url: result.url))
+        let text = try #require(pdf.string)
+        #expect(text.contains("Web page body"))
+        #expect(text.contains("literal markup"))
+        #expect(text.contains("Café déjà vu"))
         try? FileManager.default.removeItem(at: result.url)
     }
 }
