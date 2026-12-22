@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Bezel — Your notch, finally useful</title>
-  <meta name="description" content="Bezel turns the MacBook notch into a live, interactive island for music, files and timers. Free and open source for macOS 14+.">
+  <meta name="description" content="Bezel turns the MacBook notch into a live, interactive island for music, files, clipboard, meetings and focus. Free and open source for macOS 14+.">
   <meta name="theme-color" content="#000000">
   <meta property="og:title" content="Bezel — Your notch, finally useful">
-  <meta property="og:description" content="A Dynamic Island for your Mac. Music, a file shelf and timers, right in the notch.">
+  <meta property="og:description" content="A Dynamic Island for your Mac. Music, files, clipboard, meetings and focus, right in the notch.">
   <meta property="og:type" content="website">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
@@ -36,7 +36,7 @@
       <h1 class="reveal reveal-lines" style="--d: 1"><span class="line"><span>Your notch,</span></span><span class="line"><span>finally useful.</span></span></h1>
       <p class="lede reveal" style="--d: 2">
         Bezel turns the camera notch into a live, interactive island.
-        Music, files and timers, right where your eyes already are.
+        Music, files, meetings and focus, right where your eyes already are.
       </p>
       <div class="cta reveal" style="--d: 3">
         <a class="btn" href="#download" data-download>
@@ -53,7 +53,7 @@
       -->
       <div class="stage reveal" style="--d: 5" data-stage>
         <div class="stage-ambient" data-depth="1" aria-hidden="true"></div>
-        <div class="device" data-depth="3" role="img" aria-label="Animation: the Bezel island grows out of the MacBook notch to show music, the charging level, a file shelf and a timer">
+        <div class="device" data-depth="3" role="img" aria-label="Animation: the Bezel island grows out of the MacBook notch to show music, the charging level, a file shelf, the clipboard, your next meeting and a focus timer">
           <div class="display" data-display data-state="idle">
             <div class="wallpaper" data-depth="0" aria-hidden="true"></div>
             <div class="island-glow" aria-hidden="true"></div>
@@ -98,11 +98,33 @@
 
                 <div class="pane pane-peek pane-peek-narrow" data-pane="peek-timer">
                   <svg class="ring" viewBox="0 0 20 20"><circle class="ring-track" cx="10" cy="10" r="8"/><circle class="ring-fill" data-timer-ring cx="10" cy="10" r="8"/></svg>
-                  <span class="readout" data-timer-text>1:00</span>
+                  <span class="readout" data-timer-text>25:00</span>
+                </div>
+
+                <div class="pane pane-peek pane-peek-narrow" data-pane="peek-meeting">
+                  <svg class="glyph" viewBox="0 0 24 24"><path d="M3 6h12v12H3zM16 10l5-3v10l-5-3z"/></svg>
+                  <span class="readout">4m</span>
+                </div>
+
+                <div class="pane pane-expanded" data-pane="expanded-clipboard">
+                  <div class="pane-head"><span class="tabs"><i></i><i></i><i class="on"></i></span><span class="tabs"><i></i><i></i><i></i></span></div>
+                  <div class="clips">
+                    <span class="clip"><small>Link</small><b>github.com/R-zin</b></span>
+                    <span class="clip" data-clip-pick><small>Color</small><i class="swatch"></i><b>#1ABC9C</b></span>
+                    <span class="clip"><small>Text</small><b>Ship it on Friday</b></span>
+                  </div>
+                </div>
+
+                <div class="pane pane-expanded" data-pane="expanded-calendar">
+                  <div class="pane-head"><span class="tabs"><i></i><i></i><i></i></span><span class="tabs"><i class="on"></i><i></i><i></i></span></div>
+                  <div class="meet">
+                    <div><strong>Design review</strong><small>Starts in 4m · Google Meet</small></div>
+                    <span class="join" data-join>Join</span>
+                  </div>
                 </div>
 
                 <div class="pane pane-expanded" data-pane="expanded-music">
-                  <div class="pane-head"><span class="tabs"><i class="on"></i><i></i><i></i></span><span class="pane-meta">Now Playing</span></div>
+                  <div class="pane-head"><span class="tabs"><i class="on"></i><i></i><i></i></span><span class="tabs"><i></i><i></i><i></i></span></div>
                   <div class="np">
                     <span class="art-tile art-tile-lg"></span>
                     <div class="np-body">
@@ -122,11 +144,12 @@
                 </div>
 
                 <div class="pane pane-expanded" data-pane="expanded-shelf">
-                  <div class="pane-head"><span class="tabs"><i></i><i class="on"></i><i></i></span><span class="pane-meta pane-chip">AirDrop</span></div>
+                  <div class="pane-head"><span class="tabs"><i></i><i class="on"></i><i></i></span><span class="tabs"><i></i><i></i><i></i></span></div>
                   <div class="shelf">
                     <span class="shelf-file"><span class="doc"><span class="doc-tag">PDF</span></span><em>Keynote.pdf</em></span>
                     <span class="shelf-drop"><span>Drop files here</span><span>Release to shelve</span></span>
                   </div>
+                  <div class="actions"><span>PDF</span><span>Zip</span><span>AirDrop</span></div>
                 </div>
               </div>
             </div>
@@ -160,45 +183,76 @@
           File Shelf<span class="scene-progress"><i></i></span>
         </button>
         <button type="button" class="scene-chip" data-scene-index="3" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v3H9zM6 5h1.5v2.5h9V5H18v16H6z"/></svg>
+          Clipboard<span class="scene-progress"><i></i></span>
+        </button>
+        <button type="button" class="scene-chip" data-scene-index="4" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12v12H3zM16 10l5-3v10l-5-3z"/></svg>
+          Up Next<span class="scene-progress"><i></i></span>
+        </button>
+        <button type="button" class="scene-chip" data-scene-index="5" aria-pressed="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 13.5V9.5M9.5 2.8h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          Timer<span class="scene-progress"><i></i></span>
+          Focus<span class="scene-progress"><i></i></span>
         </button>
       </div>
     </section>
 
     <!-- Features -->
     <section class="features" id="features" aria-labelledby="features-title">
-      <h2 id="features-title" class="reveal">Three things, done well.</h2>
+      <h2 id="features-title" class="reveal">Six tabs, one notch.</h2>
       <div class="grid">
         <article class="card reveal">
-          <div class="card-visual">
+          <div class="card-visual" aria-hidden="true">
             <div class="mini-island mini-music"><span class="art art-sm"></span><span class="eq"><i></i><i></i><i></i><i></i></span></div>
           </div>
           <h3>Now Playing</h3>
           <p>Track, artwork and a live equalizer from Apple Music or Spotify. Play, pause, skip and scrub without leaving your app.</p>
         </article>
         <article class="card reveal" style="--d: 1">
-          <div class="card-visual">
+          <div class="card-visual" aria-hidden="true">
             <div class="mini-island mini-shelf"><span class="file-icon"></span><span class="file-icon"></span><span class="file-icon ghost"></span></div>
           </div>
           <h3>File Shelf</h3>
-          <p>Drag files onto the notch to park them. Drag them back out later, or AirDrop them in a single click.</p>
+          <p>Park files on the notch, then drag them out or AirDrop them. Copy text from images, zip everything, or make a PDF.</p>
         </article>
         <article class="card reveal" style="--d: 2">
-          <div class="card-visual">
-            <div class="mini-island mini-hud"><svg class="bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg><span class="pct">82%</span><span class="timer">4:59</span></div>
+          <div class="card-visual" aria-hidden="true">
+            <div class="mini-island"><span class="swatch"></span><span class="mini-text">#1ABC9C</span><span class="mini-muted">Copied</span></div>
           </div>
-          <h3>System HUD</h3>
-          <p>Battery at a glance, a pill when you plug in, and a quick countdown timer that lives above everything.</p>
+          <h3>Clipboard</h3>
+          <p>Your last eight copies: text, links, files, colors and images. Anything a password manager marks as concealed is skipped.</p>
+        </article>
+        <article class="card reveal">
+          <div class="card-visual" aria-hidden="true">
+            <div class="mini-island"><span class="mini-text">Standup · 4m</span><span class="join">Join</span></div>
+          </div>
+          <h3>Up Next</h3>
+          <p>Meetings in the next hour with a live countdown, and one-click Join for Zoom, Google Meet, Teams and Webex.</p>
+        </article>
+        <article class="card reveal" style="--d: 1">
+          <div class="card-visual" aria-hidden="true">
+            <div class="mini-island"><span class="dot dot-mic"></span><span class="dot dot-cam"></span><span class="spark"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="mini-text">82%</span></div>
+          </div>
+          <h3>System</h3>
+          <p>See when your mic or camera is in use and mute the mic in a click. Volume, brightness, CPU, network and battery.</p>
+        </article>
+        <article class="card reveal" style="--d: 2">
+          <div class="card-visual" aria-hidden="true">
+            <div class="mini-island"><span class="mini-ring"></span><span class="mini-text">24:59</span></div>
+          </div>
+          <h3>Focus</h3>
+          <p>A Pomodoro timer with 25-minute sessions, 5-minute breaks and a progress ring that stays in view.</p>
         </article>
       </div>
 
       <ul class="points">
+        <li class="reveal"><strong>Scroll to adjust.</strong> Scroll over the island for volume; hold ⌥ for brightness.</li>
+        <li class="reveal" style="--d: 1"><strong>Asks for little.</strong> No microphone, camera or Accessibility permission. Calendar access is optional.</li>
         <li class="reveal"><strong>Never steals focus.</strong> Clicking the island keeps your current app in front.</li>
         <li class="reveal" style="--d: 1"><strong>Clicks pass through.</strong> Menu-bar items next to the notch stay clickable.</li>
         <li class="reveal" style="--d: 2"><strong>Every Space.</strong> Works across desktops and full-screen apps.</li>
         <li class="reveal" style="--d: 3"><strong>No notch? No problem.</strong> External displays get a tidy pill instead.</li>
-        <li class="reveal"><strong>Starts with your Mac.</strong> Launches at login automatically; switch it off from the menu bar.</li>
+        <li class="reveal"><strong>Starts with your Mac.</strong> Asks once whether to launch at login; change it any time from the menu bar.</li>
         <li class="reveal" style="--d: 1"><strong>One-drag install.</strong> A tiny disk image: drag to Applications and you're done.</li>
       </ul>
     </section>
@@ -229,7 +283,7 @@
       <ol class="steps reveal" style="--d: 4">
         <li><span>1</span><p>Open <b>Bezel.dmg</b> and drag Bezel onto <b>Applications</b>.</p></li>
         <li><span>2</span><p>Launch it. If macOS blocks it, choose <b>Open Anyway</b> in Privacy &amp; Security.</p></li>
-        <li><span>3</span><p>That's it. Bezel now <b>starts at login</b> on its own.</p></li>
+        <li><span>3</span><p>That's it. Say yes when Bezel asks to <b>start at login</b>.</p></li>
       </ol>
     </section>
   </main>

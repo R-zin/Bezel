@@ -211,6 +211,8 @@ final class MediaController: ObservableObject {
     private var pollTimer: Timer?
     private var isFetching = false
     private var artworkKey: String?
+    private var pendingSeekTarget: Double?
+    private var nudgeTask: Task<Void, Never>?
     private var observers: [NSObjectProtocol] = []
 
     func start() {
@@ -286,6 +288,32 @@ final class MediaController: ObservableObject {
         current.fetchedAt = Date()
         track = current
         send(.seek(target))
+    }
+
+    /// Relative seek for ⌥-scroll scrubbing. Updates the UI immediately and coalesces bursts
+    /// of scroll events into one Apple Event every 150 ms. Returns the new progress (0...1).
+    @discardableResult
+    func nudge(bySeconds seconds: Double) -> Double? {
+        guard var current = track, current.duration > 0 else { return nil }
+        let now = Date()
+        let target = max(0, min(current.duration, current.elapsed(at: now) + seconds))
+        current.position = target
+        current.fetchedAt = now
+        track = current
+        pendingSeekTarget = target
+
+        if nudgeTask == nil {
+            nudgeTask = Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(150))
+                guard let self else { return }
+                self.nudgeTask = nil
+                if let pending = self.pendingSeekTarget {
+                    self.pendingSeekTarget = nil
+                    self.send(.seek(pending))
+                }
+            }
+        }
+        return target / current.duration
     }
 
     func openPlayer(_ source: MediaSource) {

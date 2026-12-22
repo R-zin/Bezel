@@ -28,6 +28,10 @@
 	<true/>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Bezel shows your next meeting in the notch, with a countdown and a one-click Join button for Zoom, Google Meet, Teams and Webex links.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Bezel shows your next meeting in the notch, with a countdown and a one-click Join button for Zoom, Google Meet, Teams and Webex links.</string>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>Bezel controls Apple Music and Spotify to show what's playing and to play, pause, skip and seek from the notch.</string>
 </dict>

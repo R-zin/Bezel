@@ -98,6 +98,8 @@
     get file() { const [x, y] = cssPos("file"); return [x + 0.4, y + 3.2]; },
     notch: [0.6, 1.4],
     drop: [1.4, 9],
+    clip: [1, 11],
+    join: [18, 11.5],
   };
   const RING = 50.27; // circumference of the timer ring (r = 8)
 
@@ -124,7 +126,7 @@
   // Live readouts --------------------------------------------------------------
   const music = { elapsed: 72, total: 223 };
   const charge = { level: 78 };
-  const timer = { left: 60, total: 60 };
+  const timer = { left: 1500, total: 1500 };
   const renderMusic = () => {
     npElapsed.textContent = fmt(music.elapsed);
     npRemaining.textContent = `-${fmt(music.total - music.elapsed)}`;
@@ -145,7 +147,9 @@
       { state: "expanded-music", text: "Music, right in the notch." },
       { state: "peek-charge", text: "A pill shows the charge when you plug in." },
       { state: "expanded-shelf", text: "Files wait on the shelf, ready to AirDrop." },
-      { state: "peek-timer", text: "Timers count down in the wings." },
+      { state: "expanded-clipboard", text: "Your recent copies, one click away." },
+      { state: "expanded-calendar", text: "Join your next meeting from the notch." },
+      { state: "peek-timer", text: "Focus sessions count down in the wings." },
     ];
     charge.level = 82;
     renderMusic(); renderCharge(); renderTimer();
@@ -293,9 +297,52 @@
       },
     },
     {
+      duration: 6400,
+      async run(gen) {
+        say("Everything you copy waits in the clipboard.");
+        await wait(300, gen);
+        movePointer(POS.notch);
+        await wait(1000, gen);
+        setState("expanded-clipboard");
+        await wait(1200, gen);
+        movePointer(POS.clip);
+        await wait(1000, gen);
+        say("Click a card to copy it again.");
+        await click(gen);
+        display.classList.add("picked");
+        await wait(1500, gen);
+        movePointer(POS.rest);
+        setState("idle");
+        await wait(1260, gen);
+        display.classList.remove("picked");
+      },
+    },
+    {
+      duration: 7000,
+      async run(gen) {
+        say("A meeting is about to start.");
+        await wait(300, gen);
+        setState("peek-meeting");
+        await wait(1200, gen);
+        movePointer(POS.notch);
+        await wait(1000, gen);
+        await click(gen);
+        setState("expanded-calendar");
+        await wait(900, gen);
+        say("Join it straight from the notch.");
+        movePointer(POS.join);
+        await wait(1000, gen);
+        await click(gen);
+        await wait(700, gen);
+        movePointer(POS.rest);
+        setState("idle");
+        await wait(620, gen);
+      },
+    },
+    {
       duration: 5600,
       async run(gen) {
-        say("Timers count down in the wings.");
+        say("Focus sessions count down in the wings.");
         timer.left = timer.total;
         renderTimer();
         await wait(400, gen);
@@ -328,7 +375,7 @@
   const resetStage = () => {
     stopTickers();
     setState("idle");
-    display.classList.remove("dropped", "drop-hot", "dragging", "glinting");
+    display.classList.remove("dropped", "drop-hot", "dragging", "glinting", "picked");
     pointer.classList.remove("press", "dragging", "dropping");
     movePointer(POS.rest);
     music.elapsed = 72;

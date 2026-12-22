@@ -47,7 +47,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         viewModel.start()
-        LaunchAtLogin.enableIfAppropriate()
+        // Deferred so the island is on screen before the first-run question blocks.
+        DispatchQueue.main.async { LaunchAtLogin.askIfAppropriate() }
     }
 
     func applicationWillTerminate(_ notification: Notification) {

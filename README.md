@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Your notch, finally useful.</b><br>
-  A native Dynamic Island for the MacBook notch: music, files and timers, right where your eyes already are.
+  A native Dynamic Island for the MacBook notch: music, files, meetings and focus, right where your eyes already are.
 </p>
 
 <p align="center">
@@ -48,22 +48,38 @@
     </td>
     <td width="33%" valign="top">
       <h3>🗂️ File Shelf</h3>
-      Drag files onto the notch to park them. Drag them back out later, <b>AirDrop</b> them in one click, or share via the system picker.
+      Drag files onto the notch, then drag them out, <b>AirDrop</b> or share them. Quick actions copy text from images (<b>OCR</b>), <b>zip</b> everything or make a <b>PDF</b>.
     </td>
     <td width="33%" valign="top">
-      <h3>🔋 System HUD</h3>
-      Battery at a glance, a pill when you plug in, and a quick <b>countdown timer</b> that lives above everything.
+      <h3>📋 Clipboard</h3>
+      The last 8 things you copied: text, links, files, hex colors and images. Items marked concealed by password managers are never recorded.
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <h3>📅 Up Next</h3>
+      Meetings in the next hour with a live countdown and one-click <b>Join</b> for Zoom, Google Meet, Teams and Webex.
+    </td>
+    <td width="33%" valign="top">
+      <h3>🎛️ System</h3>
+      Mic and camera status with <b>Mute Mic</b>, volume and brightness, CPU and network sparklines, and battery.
+    </td>
+    <td width="33%" valign="top">
+      <h3>🍅 Focus</h3>
+      A <b>Pomodoro</b> timer (25 min focus, 5 min break, auto-advancing) with a progress ring.
     </td>
   </tr>
 </table>
+
+**Scroll shortcuts:** scroll over the island to change the volume; hold ⌥ for the built-in display's brightness (without a controllable backlight, ⌥-scroll scrubs the track).
 
 ### Three states, one spring
 
 | State | When | What you see |
 | :-- | :-- | :-- |
 | **Idle** | Nothing happening | Pure `#000000`, exactly the size of the hardware notch, so it's invisible |
-| **Peek** | Hover, music playing, timer running, charger plugged in | The island widens into "wings": album art on the left, equalizer or status on the right |
-| **Expanded** | Click, or drag files toward the notch | A 380 pt panel with Now Playing, Shelf and System tabs |
+| **Peek** | Hover, scroll, music, focus timer, a meeting within 5 minutes, mic/camera in use, charger plugged in | The island widens into "wings" showing art, countdowns, levels or indicators. Click to open the matching tab |
+| **Expanded** | Click, or drag files toward the notch | A 380 pt panel with six tabs: Now Playing, Shelf, Clipboard, Up Next, System and Focus |
 
 Every resize uses the same spring (`response: 0.35, dampingFraction: 0.78`).
 
@@ -73,13 +89,13 @@ Every resize uses the same spring (`response: 0.35, dampingFraction: 0.78`).
 - 🖱️ **Clicks pass through.** Menu-bar items beside the notch stay clickable; only the black shape takes the mouse.
 - 🪟 **Every Space.** Works across desktops and full-screen apps.
 - 🖥️ **No notch? No problem.** External displays get a tidy 180 × 32 pt pill instead.
-- 🚀 **Starts with your Mac.** Registers as a login item on first launch from Applications; toggle it from the menu bar.
+- 🚀 **Starts with your Mac.** Asks once whether to launch at login; change it any time from the menu bar.
 
 ## 📦 Install
 
 1. **[Download `Bezel.dmg`](https://github.com/R-zin/Bezel/releases/latest/download/Bezel.dmg)**, open it and drag **Bezel** onto **Applications**.
 2. Launch Bezel from Applications.
-3. That's it: Bezel now **starts at login** on its own. Look for the capsule icon in the menu bar.
+3. Choose whether Bezel should **start at login**, then look for the capsule icon in the menu bar.
 
 <details>
 <summary><b>macOS says it can't open Bezel?</b></summary>
@@ -92,7 +108,7 @@ Bezel isn't notarized yet, so Gatekeeper blocks it the first time. Open **System
 <summary><b>Turning off launch at login</b></summary>
 <br>
 
-Click the capsule icon in the menu bar and untick **Launch at Login**. Bezel remembers your choice and won't turn it back on. Copies run from the disk image or a build folder never register themselves.
+Click the capsule icon in the menu bar and untick **Launch at Login**. Bezel only asks once. Copies run from the disk image or a build folder never ask.
 </details>
 
 ## 🔐 Permissions
@@ -100,7 +116,9 @@ Click the capsule icon in the menu bar and untick **Launch at Login**. Bezel rem
 | Permission | Why | When it's asked |
 | :-- | :-- | :-- |
 | **Automation** (Music, Spotify) | Read what's playing and send play/pause/skip/seek | The first time a player is running |
-| **Login item** | Start Bezel when you log in | Shown as a notification on first launch |
+| **Login item** | Start Bezel when you log in | Asked once on first launch from Applications |
+| **Calendars** (optional) | Show your next meeting | When you click **Allow Calendar Access** |
+| ~~Microphone, camera~~ | *Not needed*: Bezel only reads whether another app is using them and toggles input mute | Never |
 | ~~Accessibility~~ | *Not needed*: Bezel only watches mouse movement and clicks, never keystrokes | Never |
 
 Bezel only talks to players that are **already running**, so it never launches Music or Spotify by itself.
@@ -151,9 +169,10 @@ To publish a release, attach `build/Bezel.dmg` to a GitHub release (the website 
 3. **Info** tab:
    - `Application is agent (UIElement)` → `YES` (`LSUIElement`): no Dock icon.
    - `Privacy - AppleEvents Sending Usage Description` (`NSAppleEventsUsageDescription`) → e.g. *"Bezel controls Apple Music and Spotify to show what's playing."*
+   - `Privacy - Calendars Full Access Usage Description` (`NSCalendarsFullAccessUsageDescription`) and `Privacy - Calendars Usage Description` (`NSCalendarsUsageDescription`) → e.g. *"Bezel shows your next meeting with a one-click Join button."*
 4. **Signing & Capabilities**:
    - **Remove App Sandbox.** Apple Events to other apps and global mouse monitoring don't work inside it (`com.apple.security.app-sandbox` = `NO`, as in `Resources/Bezel.entitlements`).
-   - **Hardened Runtime** → tick **Apple Events** (`com.apple.security.automation.apple-events`).
+   - **Hardened Runtime** → tick **Apple Events** (`com.apple.security.automation.apple-events`) and **Calendar** (`com.apple.security.personal-information.calendars`).
 5. **Build Settings**: deployment target macOS 14.0.
 </details>
 
@@ -163,6 +182,14 @@ To publish a release, attach `build/Bezel.dmg` to a GitHub release (the website 
 
 Recent SDKs implement `@State` as a macro whose compiler plugin ships only with Xcode. To keep the package buildable with the Command Line Tools alone, the two views that need local state declare explicit `State<…>` storage instead.
 </details>
+
+## 🧪 Tests
+
+```bash
+swift test
+```
+
+With only the Command Line Tools installed, add `-Xswiftc -plugin-path -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing`.
 
 ## 🧭 How it works
 
@@ -176,7 +203,8 @@ flowchart LR
     VM --> M["MediaController<br/>ScriptingBridge"]
     VM --> S["ShelfStore<br/>QuickLook · AirDrop"]
     VM --> B["BatteryMonitor<br/>IOKit"]
-    VM --> T["CountdownTimer"]
+    VM --> T["FocusTimer"]
+    VM --> C["Clipboard · Calendar · Privacy<br/>System controls · Drop actions"]
     L["LaunchAtLogin<br/>SMAppService"] -.-> AD
 ```
 
@@ -188,15 +216,21 @@ flowchart LR
 
 | File | Responsibility |
 | --- | --- |
-| `AppDelegate.swift` | Entry point, status item (incl. Launch at Login toggle), global/local `NSEvent` monitors (hover, outside click, file-drag detection), click-through toggling |
+| `LaunchAtLogin.swift` | Registers/unregisters the `SMAppService` login item; asks once when installed in Applications |
+| `AppDelegate.swift` | Entry point, status item (incl. Launch at Login toggle), global/local `NSEvent` monitors (hover, outside click, file-drag detection), toggles click-through |
 | `NotchPanel.swift` | `NotchPanel` (borderless, non-activating, `.mainMenu + 3`, all Spaces) and `NotchHostingView` (hit-testing, `NSTrackingArea`, `NSDraggingDestination`) |
 | `NotchGeometry.swift` | Notch detection via `safeAreaInsets` + auxiliary top areas, fallback pill, per-state sizes and screen rects |
-| `NotchViewModel.swift` | Idle / peek / expanded state machine, spring animation, collapse debounce, pills |
-| `NotchContainerView.swift` | `RoundedCornerShape`, peek and expanded SwiftUI layouts, tab switcher |
+| `NotchViewModel.swift` | idle / peek / expanded state machine, live-activity rules, spring animation, collapse debounce, pills, toasts, scroll shortcuts |
+| `NotchContainerView.swift` | `RoundedCornerShape`, peek wings (priority order) and expanded layout, six-tab switcher, toast/level overlays |
 | `MediaPlayerModule.swift` | ScriptingBridge polling + distributed notifications, artwork, transport, scrubber, equalizer |
 | `FileShelfModule.swift` | Shelf store, QuickLook thumbnails, drag-out, AirDrop, `NSSharingServicePicker` |
-| `SystemHUDModule.swift` | IOKit battery monitor, countdown timer, HUD views |
-| `LaunchAtLogin.swift` | `SMAppService` login item; auto-enables once installed in Applications |
+| `SystemHUDModule.swift` | IOKit battery monitor and battery symbol |
+| `PrivacyMonitorModule.swift` | CoreAudio / CoreMediaIO listeners for mic & camera activity, input mute toggle (falls back to input volume), indicator views |
+| `ClipboardShelfModule.swift` | `changeCount` polling (0.5 s), last-8 history with type detection, copy-back and drag-out |
+| `CalendarMeetingModule.swift` | EventKit upcoming events, meeting-link regex, countdowns, Join, permission fallback UI |
+| `DropActionsModule.swift` | Context-aware shelf actions: Vision OCR, `/usr/bin/zip`, PDFKit + TextKit pagination |
+| `SystemControlModule.swift` | CoreAudio output volume, DisplayServices brightness, `host_statistics` CPU and `getifaddrs` network sampling (only while the System tab is visible), sparklines |
+| `FocusTimerModule.swift` | Pomodoro state machine and ring views |
 </details>
 
 ## 🌐 Website
