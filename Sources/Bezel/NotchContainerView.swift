@@ -103,11 +103,12 @@ private struct IslandContent: View {
                     battery: viewModel.battery,
                     focus: viewModel.focus,
                     privacy: viewModel.privacy,
-                    calendar: viewModel.calendar
+                    calendar: viewModel.calendar,
+                    github: viewModel.github
                 )
                 .transition(.opacity.combined(with: .scale(scale: 0.85)))
             case .expanded:
-                ExpandedView(viewModel: viewModel)
+                ExpandedView(viewModel: viewModel, github: viewModel.github)
                     .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .top)))
             }
         }
@@ -127,6 +128,7 @@ private struct PeekView: View {
     @ObservedObject var focus: FocusTimer
     @ObservedObject var privacy: PrivacyMonitor
     @ObservedObject var calendar: CalendarMonitor
+    @ObservedObject var github: GitHubMonitor
 
     var body: some View {
         let geometry = viewModel.geometry
@@ -170,6 +172,15 @@ private struct PeekView: View {
                 Image(systemName: finished.next.symbol)
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(finished.next.tint)
+            case .github(_, let isFailure):
+                HStack(spacing: 6) {
+                    Image(systemName: NotchTab.github.symbol)
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(isFailure ? Color.red : Color.white)
+                    if let latest = github.latestCI {
+                        GitHubChecksRing(counts: latest.counts)
+                    }
+                }
             }
         } else if let meeting = calendar.imminentMeeting {
             Image(systemName: meeting.joinURL != nil ? "video.fill" : "calendar")
@@ -205,6 +216,11 @@ private struct PeekView: View {
                 Text(finished.next.title)
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(finished.next.tint)
+            case .github(let text, let isFailure):
+                Text(text)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(isFailure ? Color.red : Color.white)
+                    .lineLimit(1)
             }
         } else if let meeting = calendar.imminentMeeting {
             TimelineView(.periodic(from: .now, by: 15)) { context in
@@ -240,6 +256,7 @@ private struct PeekView: View {
 
 private struct ExpandedView: View {
     @ObservedObject var viewModel: NotchViewModel
+    @ObservedObject var github: GitHubMonitor
 
     var body: some View {
         let geometry = viewModel.geometry
@@ -250,7 +267,12 @@ private struct ExpandedView: View {
                     .padding(.leading, 10)
                 Color.clear
                     .frame(width: geometry.notchSize.width)
-                TabSwitcher(tabs: NotchTab.trailingTabs, selection: $viewModel.selectedTab)
+                TabSwitcher(
+                    tabs: trailingTabs,
+                    selection: $viewModel.selectedTab,
+                    tabWidth: trailingTabWidth,
+                    badged: github.items.isEmpty ? [] : [.github]
+                )
                     .frame(maxWidth: .infinity, alignment: .trailing)
                     .padding(.trailing, 10)
             }
@@ -277,6 +299,9 @@ private struct ExpandedView: View {
                         .transition(.opacity)
                 case .focus:
                     FocusTimerView(focus: viewModel.focus)
+                        .transition(.opacity)
+                case .github:
+                    GitHubView(github: github) { viewModel.openSettings() }
                         .transition(.opacity)
                 }
             }
@@ -306,6 +331,19 @@ private struct ExpandedView: View {
             .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }
+
+    private var trailingTabs: [NotchTab] {
+        NotchTab.trailingTabs.filter { $0 != .github || github.showInNotch }
+    }
+
+    /// Four tabs are wider than the space beside the notch, so they share what there is.
+    private var trailingTabWidth: CGFloat {
+        guard trailingTabs.count > 3 else { return TabSwitcher.defaultTabWidth }
+        let geometry = viewModel.geometry
+        let wing = (geometry.bodySize(for: .expanded).width - geometry.notchSize.width) / 2 - 10
+        let count = CGFloat(trailingTabs.count)
+        return min(TabSwitcher.defaultTabWidth, (wing - TabSwitcher.spacing * (count - 1)) / count)
+    }
 }
 
 private struct ToastView: View {
@@ -328,11 +366,17 @@ private struct ToastView: View {
 }
 
 private struct TabSwitcher: View {
+    static let defaultTabWidth: CGFloat = 24
+    static let spacing: CGFloat = 2
+
     let tabs: [NotchTab]
     @Binding var selection: NotchTab
+    var tabWidth: CGFloat = Self.defaultTabWidth
+    /// Tabs with something unread.
+    var badged: Set<NotchTab> = []
 
     var body: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: Self.spacing) {
             ForEach(tabs) { tab in
                 Button {
                     withAnimation(NotchViewModel.spring) { selection = tab }
@@ -340,10 +384,18 @@ private struct TabSwitcher: View {
                     Image(systemName: tab.symbol)
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(selection == tab ? Color.white : Color.white.opacity(0.45))
-                        .frame(width: 24, height: 20)
+                        .frame(width: tabWidth, height: 20)
                         .background(
                             Capsule().fill(Color.white.opacity(selection == tab ? 0.16 : 0))
                         )
+                        .overlay(alignment: .topTrailing) {
+                            if badged.contains(tab) {
+                                Circle()
+                                    .fill(Color.blue)
+                                    .frame(width: 5, height: 5)
+                                    .accessibilityLabel("Unread")
+                            }
+                        }
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
