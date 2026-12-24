@@ -20,6 +20,7 @@ enum BezelMain {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let viewModel: NotchViewModel
+    private let settingsWindow: SettingsWindowController
     private var panel: NotchPanel?
     private var hostingView: NotchHostingView?
     private var statusItem: NSStatusItem?
@@ -30,6 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     override init() {
         viewModel = NotchViewModel()
+        settingsWindow = SettingsWindowController(github: viewModel.github)
         super.init()
     }
 
@@ -46,6 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             MainActor.assumeIsolated { self?.relayout() }
         }
 
+        viewModel.onOpenSettings = { [weak self] in self?.settingsWindow.show() }
         viewModel.start()
         // Deferred so the island is on screen before the first-run question blocks.
         DispatchQueue.main.async { LaunchAtLogin.askIfAppropriate() }
@@ -190,6 +193,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let loginItem = makeItem("Launch at Login", action: #selector(toggleLaunchAtLogin))
         menu.addItem(loginItem)
         launchAtLoginItem = loginItem
+        menu.addItem(makeItem("Settings…", action: #selector(openSettings), key: ","))
         menu.addItem(.separator())
         menu.addItem(makeItem("Quit Bezel", action: #selector(quit), key: "q"))
         menu.delegate = self
@@ -213,6 +217,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func clearShelf() {
         viewModel.shelf.clear()
+    }
+
+    @objc private func openSettings() {
+        settingsWindow.show()
     }
 
     @objc private func toggleLaunchAtLogin() {

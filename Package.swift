@@ -21,6 +21,8 @@ let package = Package(
                 .linkedFramework("EventKit"),
                 .linkedFramework("Vision"),
                 .linkedFramework("PDFKit"),
+                .linkedFramework("Security"),
+                .linkedFramework("UserNotifications"),
             ]
         ),
         .testTarget(

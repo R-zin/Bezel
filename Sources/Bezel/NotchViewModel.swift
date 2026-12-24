@@ -15,12 +15,13 @@ enum NotchTab: String, CaseIterable, Identifiable {
     case calendar
     case system
     case focus
+    case github
 
     var id: String { rawValue }
 
     /// Tabs shown in the left wing of the expanded header; the rest go in the right wing.
     static let leadingTabs: [NotchTab] = [.media, .shelf, .clipboard]
-    static let trailingTabs: [NotchTab] = [.calendar, .system, .focus]
+    static let trailingTabs: [NotchTab] = [.calendar, .system, .focus, .github]
 
     var symbol: String {
         switch self {
@@ -30,6 +31,7 @@ enum NotchTab: String, CaseIterable, Identifiable {
         case .calendar: return "calendar"
         case .system: return "gauge.with.dots.needle.33percent"
         case .focus: return "timer"
+        case .github: return "arrow.triangle.pull"
         }
     }
 
@@ -41,6 +43,7 @@ enum NotchTab: String, CaseIterable, Identifiable {
         case .calendar: return "Up Next"
         case .system: return "System"
         case .focus: return "Focus"
+        case .github: return "GitHub"
         }
     }
 }
@@ -49,6 +52,29 @@ enum NotchTab: String, CaseIterable, Identifiable {
 enum PillNotification: Equatable {
     case charging(percentage: Int)
     case phaseComplete(FocusTimer.Phase)
+    case github(text: String, isFailure: Bool)
+
+    static func github(_ latest: GitHubLatestCI) -> PillNotification {
+        switch latest.state {
+        case .failure: return .github(text: "CI failed", isFailure: true)
+        case .success: return .github(text: "CI passed", isFailure: false)
+        case .pending: return .github(text: "CI running", isFailure: false)
+        case .none, .inconclusive: return .github(text: "CI ended", isFailure: false)
+        }
+    }
+
+    static func github(_ items: [GitHubItem]) -> PillNotification {
+        let isFailure = items.contains { $0.kind == .ciFailure }
+        guard items.count == 1, let item = items.first else {
+            return .github(text: "\(items.count) new", isFailure: isFailure)
+        }
+        switch item.kind {
+        case .pull: return .github(text: "New PR", isFailure: false)
+        case .review: return .github(text: "Review", isFailure: false)
+        case .ciSuccess: return .github(text: "CI passed", isFailure: false)
+        case .ciFailure: return .github(text: "CI failed", isFailure: true)
+        }
+    }
 }
 
 /// Single source of truth for the island: visual state, selected tab, transient pills,
@@ -74,9 +100,12 @@ final class NotchViewModel: ObservableObject {
     let calendar = CalendarMonitor()
     let system = SystemControl()
     let dropActions = DropActionRunner()
+    let github = GitHubMonitor()
 
     /// Called after every state change so the window layer can refresh hit-testing.
     var onStateChange: ((NotchState) -> Void)?
+    /// Opens the Settings window, which lives outside the island.
+    var onOpenSettings: (() -> Void)?
 
     private var isHovering = false
     private var pointerInside = false
@@ -151,6 +180,23 @@ final class NotchViewModel: ObservableObject {
             NSSound(named: finished == .focus ? "Glass" : "Hero")?.play()
             self?.showPill(.phaseComplete(finished))
         }
+
+        github.onNewItems = { [weak self] items in
+            guard let self, self.github.showInNotch else { return }
+            self.showPill(.github(items), duration: .seconds(4))
+        }
+
+        github.onLatestCIChange = { [weak self] latest in
+            guard let self, self.github.showInNotch else { return }
+            self.showPill(.github(latest), duration: .seconds(4))
+        }
+
+        github.$showInNotch
+            .sink { [weak self] visible in
+                guard let self, !visible, self.selectedTab == .github else { return }
+                self.selectedTab = .media
+            }
+            .store(in: &cancellables)
     }
 
     func start() {
@@ -159,6 +205,7 @@ final class NotchViewModel: ObservableObject {
         privacy.start()
         clipboard.start()
         calendar.start()
+        github.start()
     }
 
     // MARK: Geometry & hit testing
@@ -236,6 +283,7 @@ final class NotchViewModel: ObservableObject {
         switch pill {
         case .charging: return .system
         case .phaseComplete: return .focus
+        case .github: return .github
         case nil: break
         }
         if hasMeeting { return .calendar }
@@ -354,6 +402,11 @@ final class NotchViewModel: ObservableObject {
         dropActions.run(action, shelf: shelf) { [weak self] message in
             self?.showToast(message)
         }
+    }
+
+    func openSettings() {
+        collapse()
+        onOpenSettings?()
     }
 
     // MARK: Pills & toasts

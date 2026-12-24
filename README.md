@@ -69,6 +69,12 @@
       A <b>Pomodoro</b> timer (25 min focus, 5 min break, auto-advancing) with a progress ring.
     </td>
   </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <h3>🔀 GitHub</h3>
+      New pull requests, review requests and <b>CI results</b> for the repos you choose. A ring like GitHub's tracks checks for the latest PR or push: green passed, red failed, yellow running, gray skipped. Click a row to open it in your browser. Optional; sign in from <b>Settings…</b> in the menu bar.
+    </td>
+  </tr>
 </table>
 
 **Scroll shortcuts:** scroll over the island to change the volume; hold ⌥ for the built-in display's brightness (without a controllable backlight, ⌥-scroll scrubs the track).
@@ -78,8 +84,8 @@
 | State | When | What you see |
 | :-- | :-- | :-- |
 | **Idle** | Nothing happening | Pure `#000000`, exactly the size of the hardware notch, so it's invisible |
-| **Peek** | Hover, scroll, music, focus timer, a meeting within 5 minutes, mic/camera in use, charger plugged in | The island widens into "wings" showing art, countdowns, levels or indicators. Click to open the matching tab |
-| **Expanded** | Click, or drag files toward the notch | A 380 pt panel with six tabs: Now Playing, Shelf, Clipboard, Up Next, System and Focus |
+| **Peek** | Hover, scroll, music, focus timer, a meeting within 5 minutes, mic/camera in use, charger plugged in, new GitHub activity | The island widens into "wings" showing art, countdowns, levels or indicators. Click to open the matching tab |
+| **Expanded** | Click, or drag files toward the notch | A 380 pt panel with seven tabs: Now Playing, Shelf, Clipboard, Up Next, System, Focus and GitHub |
 
 Every resize uses the same spring (`response: 0.35, dampingFraction: 0.78`).
 
@@ -118,6 +124,8 @@ Click the capsule icon in the menu bar and untick **Launch at Login**. Bezel onl
 | **Automation** (Music, Spotify) | Read what's playing and send play/pause/skip/seek | The first time a player is running |
 | **Login item** | Start Bezel when you log in | Asked once on first launch from Applications |
 | **Calendars** (optional) | Show your next meeting | When you click **Allow Calendar Access** |
+| **Notifications** (optional) | Alert you to new PRs, review requests and CI failures | When you first turn on a “Notify on…” setting |
+| **GitHub** (optional) | `notifications` scope; `repo` only if you include private repositories (GitHub has no read-only version of it) | When you sign in from Settings |
 | ~~Microphone, camera~~ | *Not needed*: Bezel only reads whether another app is using them and toggles input mute | Never |
 | ~~Accessibility~~ | *Not needed*: Bezel only watches mouse movement and clicks, never keystrokes | Never |
 
@@ -157,6 +165,8 @@ open build/Bezel.app
 
 ./scripts/make-dmg.sh       # build/Bezel.dmg: app + Applications shortcut
 ```
+
+**GitHub sign-in** needs an OAuth App client ID: register one, enable **Device Flow**, and paste the ID into `Sources/Bezel/GitHubConfig.swift` (steps are in the file). It never needs a client secret.
 
 To publish a release, attach `build/Bezel.dmg` to a GitHub release (the website and the button above link to `releases/latest/download/Bezel.dmg`).
 
@@ -221,7 +231,7 @@ flowchart LR
 | `NotchPanel.swift` | `NotchPanel` (borderless, non-activating, `.mainMenu + 3`, all Spaces) and `NotchHostingView` (hit-testing, `NSTrackingArea`, `NSDraggingDestination`) |
 | `NotchGeometry.swift` | Notch detection via `safeAreaInsets` + auxiliary top areas, fallback pill, per-state sizes and screen rects |
 | `NotchViewModel.swift` | idle / peek / expanded state machine, live-activity rules, spring animation, collapse debounce, pills, toasts, scroll shortcuts |
-| `NotchContainerView.swift` | `RoundedCornerShape`, peek wings (priority order) and expanded layout, six-tab switcher, toast/level overlays |
+| `NotchContainerView.swift` | `RoundedCornerShape`, peek wings (priority order) and expanded layout, tab switcher, toast/level overlays |
 | `MediaPlayerModule.swift` | ScriptingBridge polling + distributed notifications, artwork, transport, scrubber, equalizer |
 | `FileShelfModule.swift` | Shelf store, QuickLook thumbnails, drag-out, AirDrop, `NSSharingServicePicker` |
 | `SystemHUDModule.swift` | IOKit battery monitor and battery symbol |
@@ -231,6 +241,12 @@ flowchart LR
 | `DropActionsModule.swift` | Context-aware shelf actions: Vision OCR, `/usr/bin/zip`, PDFKit + TextKit pagination |
 | `SystemControlModule.swift` | CoreAudio output volume, DisplayServices brightness, `host_statistics` CPU and `getifaddrs` network sampling (only while the System tab is visible), sparklines |
 | `FocusTimerModule.swift` | Pomodoro state machine and ring views |
+| `GitHubConfig.swift` | OAuth client ID, scopes and endpoints |
+| `GitHubAPI.swift` | REST models, requests, device-flow rules, Keychain token storage, rate-limit backoff |
+| `GitHubState.swift` | Which PR/CI events are new, seen IDs, `Application Support/Bezel/github-state.json` |
+| `GitHubModule.swift` | Sign-in, polling cycle and the GitHub card |
+| `GitHubNotifier.swift` | macOS notifications for GitHub events |
+| `SettingsWindow.swift` | Settings window: account, alerts and watched repositories |
 </details>
 
 ## 🌐 Website
